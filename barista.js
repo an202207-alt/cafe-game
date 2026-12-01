@@ -227,7 +227,8 @@ function newWorld(){
  W.ctrls=CTRLS;}
 // slot / object geometry
 function slotPos(s){if(s.par){const p=pos(s.par);return{x:p.x+(s.dx||0),y:p.y-s.par.h}}if(s.wand)return{x:s.x,y:TIPY+(W.slots.wand.occ?W.slots.wand.occ.h:15)-2-W.fx.st.up};return{x:s.x,y:s.y}}
-function pos(o){if(o===hand.o)return hand.p;const s=W.slots[o.slot];if(!s)return{x:-99,y:-99};const p=slotPos(s);if(s.wand)return{x:p.x+W.fx.st.ox,y:p.y};return p}
+function pos(o){if(o===hand.o)return hand.p;const s=W.slots[o.slot];if(!s)return{x:-99,y:-99};let p=slotPos(s);if(s.wand)p={x:p.x+W.fx.st.ox,y:p.y};
+ if(o.tw&&o.tw.t<1){const e=1-Math.pow(1-o.tw.t,3);p={x:lerp(o.tw.x,p.x,e),y:lerp(o.tw.y,p.y,e)}}return p}
 function stOf(o){if(o===hand.o)return cur;const s=W.slots[o.slot];if(!s)return null;return s.par?stOf(s.par):s.st}
 const visible=o=>{const s=stOf(o);return s===cur||s==='*'};
 function kids(o){const out=[];let c=o.top&&W.slots[o.top]&&W.slots[o.top].occ;while(c){out.push(c);c=c.top&&W.slots[c.top]&&W.slots[c.top].occ}return out}
@@ -286,14 +287,16 @@ const SFX={
  paper:()=>nz(.15,2500,.5,.05),
  tick:()=>osc(3000,.015,.018,'square'),
  swish:()=>nz(.12,900,.8,.04),
- ding:()=>{osc(1568,.5,.035);osc(2093,.4,.025,'sine',null,.1)}};
+ ding:()=>{osc(1568,.45,.018);osc(2093,.35,.012,'sine',null,.09)}};
 // liquid pour pitch rises as the receiving container fills (the classic "filling" sound)
 const pourPitch=(fill)=>380+fill*900;
 
 // ───────────────────────── input state ─────────────────────────
 const hand={o:null,from:null,p:{x:0,y:0},pour:null,tool:null,a:0};
 const ptr={x:GW/2,y:GH/2,down:false,sx:0,sy:0,t0:0,moved:0,on:null,drag:false,dwell:0,lx:0,ly:0,pv:null,in:false};
-let anim=null,holdN=0,modal=null,active=false,peeking=false,done=null,practice=false;
+let anim=null,holdN=0,modal=null,active=false,peeking=false,done=null,practice=false,camUntil=0;
+const camMoving=()=>performance.now()<camUntil;
+function camMove(){const ms=cfg.motion?680:260;camUntil=performance.now()+ms;host.frame.classList.add('cam-moving');clearTimeout(camMove.t);camMove.t=setTimeout(()=>host.frame.classList.remove('cam-moving'),ms)}
 const paused=()=>!active||holdN>0||!!modal||peeking&&false;
 
 // ───────────────────────── controls (fixed equipment parts) ─────────────────────────
@@ -312,6 +315,7 @@ const CTRLS=[
  {id:'steamKnob',st:'milk',x:294,y:38,w:14,h:14,n:'مفتاح البخار',tip:'اضغط عشان تفتح أو تسكّر البخار',click:()=>toggleSteam()},
  {id:'wandArm',st:'milk',x:244,y:58,w:22,h:44,n:'ذراع البخار',towel:()=>{W.fx.st.dirty=0;SFX.wipe();toast('مسحت ذراع البخار.')}},
  {id:'jar_sugar2',st:'milk',x:154,y:118,w:14,h:16,n:'سكر',spoon:'sugar',tip:'اضغط عشان تاخذ ملعقة سكر'},
+ ...[['esp',198,118],['milk',178,118],['stove',80,118]].map(([st,x,y])=>({id:'drain_'+st,st,x,y,w:16,h:9,n:'حوض صغير',tip:'تقدر تكب فيه أي سائل',recv:H=>H.box&&H.box.liq>0&&!['dripper','pf','jar','carton','can','jug','kettle'].includes(H.kind),surf:y+3,drain:1})),
  {id:'kettlePow',st:'v60',x:22,y:141,w:8,h:5,n:'تشغيل الغلاية',tip:'تشغيل / إطفاء',click:()=>{W.fx.k.power=!W.fx.k.power;SFX.click()}},
  {id:'kDn',st:'v60',x:31,y:141,w:6,h:5,n:'حرارة أقل',click:()=>{W.fx.k.set=clamp(W.fx.k.set-1,80,100);SFX.beep()}},
  {id:'kUp',st:'v60',x:38,y:141,w:6,h:5,n:'حرارة أعلى',click:()=>{W.fx.k.set=clamp(W.fx.k.set+1,80,100);SFX.beep()}},
@@ -371,6 +375,7 @@ function update(dt){
  for(const o of W.objs){if(o.kind==='dripper')dripStep(o,sd('v60'));if(o.kind==='pan')panStep(o,sd('stove'),dt);if(o.kind==='pf'&&o.lockDir){o.lock=clamp(o.lock+o.lockDir*dt/.3,0,1);if(o.lock===1||o.lock===0){if(o.lock===1)SFX.lock();o.lockDir=0}}}
  const tm=W.fx.tm3;if(tm.run)tm.t+=sd('v60');
  coolAll(dt);partStep(dt);
+ for(const o of W.objs)if(o.tw&&o.tw.t<1)o.tw.t=Math.min(1,o.tw.t+dt/o.tw.d);if(hand.o)hand.lift=Math.min(1,(hand.lift||0)+dt/.09);
  if(W.fx.gr.run||hand.pour||W.fx.m.on)W.flags.touched=true}
 function grinderStep(dt){const g=W.fx.gr;if(!g.run){lset('grind',0);return}
  const types=Object.keys(g.box.m).filter(k=>k.startsWith('beans'));let tot=0;types.forEach(k=>tot+=g.box.m[k]);
@@ -475,7 +480,7 @@ function pourStep(dt){const p=hand.pour,H=hand.o,b=H.box;
  const solid=b.liq<.05;
  if(C){if(C.id==='knock'){b.clear();resetObj(H);SFX.knock();stopPour();emit('step',{id:'knock'});return}
   if(C.id==='bin'&&['dripper','doser','strainer','pan','cup'].includes(H.kind)&&(H.kind!=='cup'&&H.kind!=='pan'||b.liq<1)){b.clear();resetObj(H);SFX.thud(.15);stopPour();return}
-  const dest=C.id==='hopper'?W.fx.gr.box:new Box(1e5);moved(H,dest,g);
+  const dest=C.id==='hopper'?W.fx.gr.box:new Box(1e5);if(C.drain&&H.kind==='cup'&&b.liq<=g)H.art=[],H.cuts=[];moved(H,dest,g);
   if(C.id==='hopper'&&W.fx.gr.box.mass>300){toast('القمع امتلى.');stopPour()}
   if(b.empty&&H.kind!=='jar'){resetObj(H)}
  }else if(H.kind==='doser'&&D.kind==='pf'){const a=b.take('grounds',g);addGrounds(D,a,H.gd||{grind:16,bean:'beans_dark',even:.5});if(H.gd){H.gd.g-=a;if(H.gd.g<=0)H.gd=null}}
@@ -600,16 +605,32 @@ const once={};function warn(k,msg,quietSound){if(W.toasted[k])return;W.toasted[k
 
 // ───────────────────────── input ─────────────────────────
 let cv,X,root,ui={};
-function toGrid(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*GW,y:(e.clientY-r.top)/r.height*GH}}
-function objRect(o){const p=pos(o);return{x:p.x-o.w/2-2,y:p.y-o.h-3,w:o.w+4,h:o.h+5}}
+// game area inside the canvas element (accounts for any CSS letterboxing), in CSS pixels
+function viewRect(){const r=cv.getBoundingClientRect(),k=Math.min(r.width/GW,r.height/GH),w=GW*k,h=GH*k;return{left:r.left+(r.width-w)/2,top:r.top+(r.height-h)/2,width:w,height:h,k}}
+function toGrid(e){const v=viewRect();return{x:(e.clientX-v.left)/v.width*GW,y:(e.clientY-v.top)/v.height*GH}}
+function fitCanvas(){const st=cv.parentElement;if(!st)return;const W_=st.clientWidth,H_=st.clientHeight;if(!W_||!H_)return;const k=Math.min(W_/GW,H_/GH);cv.style.width=Math.floor(GW*k)+'px';cv.style.height=Math.floor(GH*k)+'px'}
+// visual bounds of each object relative to its anchor (bottom-centre): [left, right, top, bottom]
+function bounds(o){const w=o.w/2,h=o.h;switch(o.kind){
+ case'cup':{const sauc=o.cupT==='esp'||o.cupT==='small'||o.cupT==='latte';return[-w-(sauc?2:0),w+(o.cupT==='karak'||o.cupT==='glass'?(sauc?2:0):2.5),-h-.5,sauc?1.5:0]}
+ case'jar':return[-6.5,6.5,-22.5,0];case'doser':return[-4,6,-7-Math.min(4,o.box.mass/18*2),0];
+ case'pf':{const g=o.box.amt('grounds');const hx=o.slot==='group'?lerp(-4,6,o.lock)+9:15;return[-6,hx,-4-(g>.1?4.5:0),1.5]}
+ case'tamper':return[-4,4,-11,0];case'wdt':return[-1.5,1.5,-11,0];case'towel':return[-6,6,-3,0];
+ case'pitcher':return[-9,9,-h-1.5,0];case'carton':return[-5,5,-23,0];case'kettle':return[-18,11,-15.5,0];
+ case'server':return[-8,9,-15,0];case'dripper':return[-8,10,-12,0];case'jug':return[-8,8.5,-19,0];case'can':return[-4.5,4.5,-12.5,0];
+ case'pan':return[-12.5,22,-10.5-(o.tx&&o.tx.rise>.05?o.tx.rise*6:0),0];case'stir':return[-1.6,1.6,-16,0];case'strainer':return[-12,6,-2.5,.5];
+ default:return[-w,w,-h,0]}}
+// hit area = drawn bounds, made at least 5 units across so thin tools are still easy to grab
+function objRect(o){const p=pos(o),[l,r,t,b]=bounds(o);let x=p.x+l,y=p.y+t,w=r-l,h=b-t;if(w<5){x-=(5-w)/2;w=5}if(h<5){y-=(5-h)/2;h=5}return{x,y,w,h}}
 const inR=(x,y,r)=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
 function drawOrder(){const vis=W.objs.filter(o=>o!==hand.o&&visible(o)&&!parentOf(o)).sort((a,b)=>pos(a).y-pos(b).y);const out=[];for(const o of vis){out.push(o);for(const c of kids(o))if(c!==hand.o)out.push(c)}return out}
 function hit(x,y){const L=drawOrder();for(let i=L.length-1;i>=0;i--){const o=L[i];if(inR(x,y,objRect(o)))return{type:'obj',o}}
  for(const c of CTRLS)if(c.st===cur&&inR(x,y,c))return{type:'ctrl',c};return null}
-function pourRect(o){const p=pos(o);return{x:p.x-o.w/2-3,y:p.y-o.h-34,w:o.w+6,h:o.h+34}}
-function slotRect(s){const p=slotPos(s);return{x:p.x-s.w/2-3,y:p.y-22,w:s.w+6,h:26}}
+// where a held container can pour into o: the column right above its opening (plus the object itself)
+function pourRect(o){const p=pos(o),[l,r]=bounds(o),w=Math.max(o.w,8);return{x:p.x-w/2-1.5,y:p.y-o.h-30,w:w+3,h:o.h+30}}
+function slotRect(s){const p=slotPos(s);return{x:p.x-s.w/2-1.5,y:p.y-20,w:s.w+3,h:23}}
 // what the held object would do at the pointer: place in a slot, pour into something, or use a tool
-function target(){const H=hand.o;if(!H)return null;const x=ptr.x,y=ptr.y,k=K[H.kind];
+function aim(){const H=hand.o;return{x:ptr.x+(hand.off?hand.off.x:0),y:ptr.y+(hand.off?hand.off.y:0)-(H?H.h/2:0)}}
+function target(){const H=hand.o;if(!H)return null;const a=aim(),x=a.x,y=a.y,k=K[H.kind];
  if(k.tool)return toolTarget(H,x,y);
  const vis=W.objs.filter(o=>o!==H&&visible(o)&&!isDesc(o,H));
  // object-owned slots first (dripper onto server, strainer onto cup)
@@ -619,9 +640,9 @@ function target(){const H=hand.o;if(!H)return null;const x=ptr.x,y=ptr.y,k=K[H.k
  if(pr.length){pr.sort((a,b)=>Math.abs(pos(a).x-x)-Math.abs(pos(b).x-x));return{type:'pour',o:pr[0]}}
  for(const c of CTRLS)if(c.st===cur&&c.recv&&inR(x,y,{x:c.x-2,y:c.y-24,w:c.w+4,h:c.h+24})&&canPour(H,{c}))return{type:'pour',c};
  for(const id in W.slots){const s=W.slots[id];if(s.par||s.occ||!(s.st===cur||s.st==='*')||!s.acc(H))continue;if(inR(x,y,slotRect(s)))return{type:'slot',s}}
- if(y>112){const sp=freeSpot(H,cur,{x,y});if(sp)return{type:'slot',s:W.slots[sp],loose:true}}
+ if(y>112){const sp=freeSpot(H,cur,{x,y:Math.max(y,140)});if(sp)return{type:'slot',s:W.slots[sp],loose:true}}
  return null}
-function toolTarget(H,x,y){const kind=H.kind;
+function toolTarget(H,x0,y0){const kind=H.kind,x=ptr.x,y=ptr.y;
  if(kind==='tamper'||kind==='wdt'){const pf=W.slots.mat.occ;if(pf&&cur==='esp'&&inR(x,y,{x:170,y:118,w:24,h:36})){if(pf.box.amt('grounds')<1)return{type:'bad',msg:'البورتافلتر فاضي.'};return{type:'tool',act:kind,pf}}}
  if(kind==='towel'){for(const c of CTRLS)if(c.st===cur&&c.towel&&inR(x,y,c))return{type:'tool',act:'towel',c};const sp=W.spills.find(s=>s.st===cur&&Math.abs(s.x-x)<10&&Math.abs(s.y-y)<6);if(sp)return{type:'tool',act:'wipe',sp}}
  if(kind==='stir'){for(const o of W.objs)if(visible(o)&&(o.kind==='pan'||o.kind==='cup'||o.kind==='pitcher')&&o.box.liq>1&&inR(x,y,pourRect(o)))return{type:'tool',act:'stir',o}}
@@ -631,9 +652,9 @@ function toolTarget(H,x,y){const kind=H.kind;
  return null}
 const homeSlot=H=>({tamper:'h_tamper',wdt:'h_wdt',stir:'h_stir'})[H.kind]?W.slots[({tamper:'h_tamper',wdt:'h_wdt',stir:'h_stir'})[H.kind]]:H.kind==='towel'?W.slots[H.id==='towel1'?'h_towel1':'h_towel2']:null;
 function pickUp(o){if(o.slot==='group'&&o.lock>0){if(W.fx.m.on){toast('وقّف الاستخلاص أول.');return}o.lockDir=-1;SFX.click();return}
- if(o.slot==='pass'&&false)return;hand.o=o;hand.from=o.slot;hand.p={x:ptr.x,y:ptr.y};put(o,null);hand.a=0;
+ if(o.slot==='pass'&&false)return;const p0=pos(o);hand.o=o;hand.from=o.slot;hand.off=K[o.kind].tool?{x:0,y:o.h/2}:{x:clamp(p0.x-ptr.x,-o.w,o.w),y:clamp(p0.y-ptr.y,0,o.h+4)};hand.p={x:p0.x,y:p0.y};hand.lift=0;put(o,null);hand.a=0;
  if(o.kind==='cup'||o.kind==='pitcher'||o.kind==='pan')SFX.thud(.05);emit('equipment',{id:o.id,act:'pick'});ptr.pv=null}
-function placeHeld(s){const H=hand.o;if(!H)return;stopPour();put(H,s.id);hand.o=null;hand.tool=null;
+function placeHeld(s,slow){const H=hand.o;if(!H)return;stopPour();const from={x:hand.p.x,y:hand.p.y};put(H,s.id);H.tw={x:from.x,y:from.y,t:0,d:slow?.2:.11};hand.o=null;hand.tool=null;hand.off=null;
  if(H.kind==='cup')SFX[H.cupT==='glass'?'glass':'cup']();else if(H.kind==='pf'&&s.id==='group'){H.lock=0;H.lockDir=0;SFX.clink(.6);toast('اضغط على البورتافلتر عشان يلف ويقفل.',true)}else if(['pitcher','pan','kettle','server','doser'].includes(H.kind))SFX.clink(H.kind==='pan'?.5:.8);else SFX.thud(.08);
  if(H.kind==='pitcher'&&s.id!=='wand'&&H.box.foam>0){H.coarse*=.55;SFX.thud(.12)}
  if(s.id==='wand'){W.fx.st.up=4;W.fx.st.ox=0}
@@ -642,7 +663,7 @@ function placeHeld(s){const H=hand.o;if(!H)return;stopPour();put(H,s.id);hand.o=
  emit('equipment',{id:H.id,act:'place',slot:s.id})}
 function returnHeld(){const H=hand.o;if(!H)return;stopPour();if(['spoon','paper'].includes(H.kind)){hand.o=null;return}
  let s=hand.from&&W.slots[hand.from]&&!W.slots[hand.from].occ?W.slots[hand.from]:null;if(!s){const h=homeSlot(H);if(h&&!h.occ)s=h}
- if(!s){const sp=freeSpot(H,cur,ptr)||STATIONS.map(t=>freeSpot(H,t.id)).find(Boolean);s=sp?W.slots[sp]:null}if(s)placeHeld(s)}
+ if(!s){const sp=freeSpot(H,cur,ptr)||STATIONS.map(t=>freeSpot(H,t.id)).find(Boolean);s=sp?W.slots[sp]:null}if(s)placeHeld(s,true)}
 function useTool(tg){const H=hand.o;
  if(tg.act==='towel'){tg.c.towel();emit('equipment',{id:tg.c.id,act:'clean'})}
  else if(tg.act==='wipe'){W.spills.splice(W.spills.indexOf(tg.sp),1);SFX.wipe()}
@@ -659,7 +680,7 @@ function toolMove(dx,dy){const t=hand.tool;if(!t)return;const d=Math.hypot(dx,dy
  if(t.t==='wdt'){const pf=t.pf;if(pf.gd){pf.gd.even=Math.min(1,pf.gd.even+d*.012)}if(pf.tamped||pf.tampC>.2){pf.tamped=false;pf.tampC=0;toast('خرّبت الكبس، اكبسه من جديد.',true)}if(Math.random()<d*.2)SFX.grain(.7)}
  if(t.t==='stir'){t.dist+=d;const o=t.o;if(o.kind==='pan')o.tx.rise=Math.max(0,o.tx.rise-d*.012);if(t.dist>12){t.dist=0;SFX.clink(1.3);W.flags.stirred=true}}}
 function toolUp(){const t=hand.tool;if(!t)return;if(t.t==='tamp'){const pf=t.pf;pf.tamped=pf.tampC>=.45;if(pf.tamped){emit('step',{id:'tamp',level:pf.level,c:pf.tampC});if(pf.level<.7)toast('الكبس طلع مايل شوي. خلّ المكبس بالنص.',true)}}hand.tool=null}
-function onDown(e){if(!active)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
+function onDown(e){if(!active)return;e.preventDefault();if(camMoving()||anim)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}
  const g=toGrid(e);ptr.x=g.x;ptr.y=g.y;ptr.down=true;ptr.sx=g.x;ptr.sy=g.y;ptr.t0=performance.now();ptr.moved=0;ptr.drag=false;ptr.dwell=0;ptr.lx=g.x;ptr.ly=g.y;
  if(paused())return;
  if(e.button===2){returnHeld();ptr.down=false;return}
@@ -690,10 +711,11 @@ function onUp(e){if(!active)return;const quick=ptr.moved<2&&performance.now()-pt
   if(quick&&hand.o.kind==='cup'){const c=hit(ptr.x,ptr.y);if(c&&c.type==='ctrl'&&c.c.cupStack===hand.o.cupT&&hand.o.box.empty){removeObj(hand.o);hand.o=null;SFX.cup();return}}
   if(on.dragged&&(!tg||tg.type!=='pour'))returnHeld()}}
 function clickObj(o){if(o.slot==='group'&&o.lock<1&&o.lockDir!==-1&&o.lock===0&&!o.justLocked){o.lockDir=1;SFX.click();return}pickUp(o)}
-function clickCtrl(c){if(c.cupStack){const n=W.objs.filter(o=>o.kind==='cup').length;if(n>=7){toast('فيه أكواب كثير. رجّع كوب فاضي للرف أو كبّه في المغسلة.');return}const cup=mkCup(c.cupStack,null);hand.o=cup;hand.from=null;hand.p={x:ptr.x,y:ptr.y};SFX.cup();return}
- if(c.spoon){hand.o={id:'spoon',kind:'spoon',n:SPOON[c.spoon].n,w:8,h:3,ing:c.spoon,tare:0};hand.from=null;hand.p={x:ptr.x,y:ptr.y};SFX.tick();return}
+function clickCtrl(c){if(c.cupStack){const n=W.objs.filter(o=>o.kind==='cup').length;if(n>=7){toast('فيه أكواب كثير. رجّع كوب فاضي للرف أو كبّه في المغسلة.');return}const cup=mkCup(c.cupStack,null);hand.o=cup;hand.from=null;hand.off={x:0,y:cup.h/2};hand.p={x:ptr.x,y:ptr.y};hand.lift=0;SFX.cup();return}
+ if(c.spoon){hand.o={id:'spoon',kind:'spoon',n:SPOON[c.spoon].n,w:8,h:3,ing:c.spoon,tare:0};hand.from=null;hand.off=null;hand.p={x:ptr.x,y:ptr.y};SFX.tick();return}
  if(c.id==='filters'){hand.o={id:'paper',kind:'paper',n:'ورقة فلتر',w:10,h:8,tare:0};hand.p={x:ptr.x,y:ptr.y};SFX.paper();return}
  if(c.click)c.click()}
+function endPress(){if(hand.pour)stopPour();if(hand.tool)toolUp();if(ptr.down&&ptr.on&&ptr.on.dragged&&hand.o)returnHeld();ptr.down=false;ptr.on=null}
 function onWheel(e){if(!active||paused())return;const g=toGrid(e);const d=e.deltaY>0?-1:1;
  if(W.slots.wand.occ&&cur==='milk'&&inR(g.x,g.y,objRect(W.slots.wand.occ))){e.preventDefault();W.fx.st.up=clamp(W.fx.st.up+d*.5,0,16);return}
  const h=hit(g.x,g.y);if(h&&h.type==='ctrl'&&h.c.wheel){e.preventDefault();h.c.wheel(d);return}
@@ -865,7 +887,7 @@ function readouts(o,p){const b=o.box;if(!b)return;
  if(o.kind==='pitcher'&&b.liq>5&&(o.slot==='wand'||cfg.numbers)){const x=p.x+2,y=p.y-o.h;R(x,y-6,.6,7,'#ccc');cx.fillStyle='#f3efe6';cx.beginPath();cx.arc(x+.3,y-7.5,2.6,0,7);cx.fill();R(x+3,y-9,13,4,'rgba(10,18,14,.85)');digits(b.T.toFixed(0)+'°',x+3.5,y-8.4,b.T>70?'#ff7a5a':b.T>=55?C.lcd:'#88c0ff',.6)}
  if(o.kind==='pan'&&b.liq>2&&cfg.numbers){R(p.x-6,p.y+1,12,4,'rgba(10,18,14,.85)');digits(b.T.toFixed(0)+'°',p.x-5,p.y+1.6,b.T>=99?'#ffb35c':C.lcd,.6)}}
 function drawHand(hx,hy){for(let i=0;i<10;i++){const t=i/9,x=lerp(hx+2,hx+28,t*t),y=lerp(hy+2,GH+6,t);R(x-3.5,y-2,7,6,i<2?C.sleeveL:C.sleeve)}R(hx-3,hy-2,6,5,C.skin);R(hx-3,hy+2,6,1,C.skinD);R(hx-3.5,hy-1,1,3,C.skin);R(hx-1,hy-2,.5,4,C.skinD);R(hx+1,hy-2,.5,4,C.skinD)}
-function drawHeld(){const H=hand.o;if(!H)return;const k=K[H.kind],pr=hand.pour;let p={x:ptr.x,y:ptr.y+H.h/2},ang=0;
+function drawHeld(){const H=hand.o;if(!H)return;const k=K[H.kind],pr=hand.pour;const off=hand.off||{x:0,y:H.h/2};let p={x:Math.round((ptr.x+off.x)*2)/2,y:Math.round((ptr.y+off.y-(hand.lift||0))*2)/2},ang=0;
  if(hand.tool&&hand.tool.t==='tamp'){const pf=hand.tool.pf,pp=pos(pf);p={x:ptr.x,y:pp.y-4-clamp(pf.box.amt('grounds')/18*3.5,0,5)*(1-.38*pf.tampC)+.5}}
  else if(pr){const tp=pr.tg.o?pos(pr.tg.o):{x:pr.tg.c.x+pr.tg.c.w/2,y:pr.tg.c.y};const tgW=pr.tg.o?pr.tg.o.w:pr.tg.c.w,top=pr.tg.o?tp.y-pr.tg.o.h:pr.tg.c.y;
   const sx=clamp(ptr.x,tp.x-tgW/2+1,tp.x+tgW/2-1),sy=clamp(ptr.y,top-30,top-2);pr.sx=sx;pr.h=top-sy;
@@ -902,11 +924,23 @@ function drawInsets(){const pr=hand.pour;
    cx.strokeStyle='rgba(200,190,170,.7)';cx.lineWidth=.6;for(let i=0;i<4;i++){const a=W.t*(roll?7:1.5)+i*1.57;cx.beginPath();cx.arc(ix,iy,4+i*2.6,a,a+(roll?2.2:.6));cx.stroke()}
    const nb=Math.min(30,b.foam/2);for(let i=0;i<nb;i++){const a=i*2.3+W.t*(roll?4:.6),d=(i%7)/7*13;const s=pw.coarse>.3&&i%3===0?1.6:.6;ell(ix+Math.cos(a)*d,iy+Math.sin(a)*d,s,s,'rgba(255,255,255,.95)')}
    ell(ix+W.fx.st.ox*2.4,iy,1.4,1.4,'#555')},state)}}
-function drawHighlights(){const tg=hand.o?target():null;cx.lineWidth=.5;
- if(tg&&(tg.type==='slot'||tg.type==='pour')){let r;if(tg.type==='slot')r=slotRect(tg.s);else r=tg.o?objRect(tg.o):tg.c;cx.strokeStyle='rgba(255,200,120,.85)';cx.setLineDash([1.5,1]);cx.strokeRect(r.x,r.y,r.w,r.h);cx.setLineDash([])}
- else if(!hand.o&&ptr.in){const h=hit(ptr.x,ptr.y);if(h){const r=h.type==='obj'?objRect(h.o):h.c;cx.strokeStyle='rgba(255,220,160,.6)';cx.strokeRect(r.x,r.y,r.w,r.h)}}
- // guided focus glow
- if(cfg.guide==='guided'&&guideNow&&guideNow.st===cur){const a=.25+.2*Math.sin(W.t*4);for(const id of guideNow.f||[]){const r=focusRect(id);if(r)glowRect(r,a)}}}
+// pixel-style corner brackets (subtle, no glow): hover = cream, valid target = amber, compatible spots = faint, invalid = red
+function corners(r,col,len=2.5,t=.5){const x=Math.round(r.x*2)/2-.5,y=Math.round(r.y*2)/2-.5,w=Math.round(r.w*2)/2+1,h=Math.round(r.h*2)/2+1,L=Math.min(len,w/2,h/2);
+ R(x,y,L,t,col);R(x,y,t,L,col);R(x+w-L,y,L,t,col);R(x+w-t,y,t,L,col);R(x,y+h-t,L,t,col);R(x,y+h-L,t,L,col);R(x+w-L,y+h-t,L,t,col);R(x+w-t,y+h-L,t,L,col)}
+const busy=o=>o.kind==='pf'&&o.slot==='group'&&W.fx.m.on;
+function drawHighlights(){const H=hand.o,tg=H?target():null;
+ if(H&&!hand.pour&&!hand.tool){// where the held thing can go
+  const vis=W.objs.filter(o=>o!==H&&visible(o)&&!isDesc(o,H));
+  if(!K[H.kind].tool){for(const o of vis)if(o.box&&canPour(H,{o})&&!(o.top&&W.slots[o.top].occ&&W.slots[o.top].occ.kind==='dripper'))corners(objRect(o),'rgba(255,214,150,.28)',1.5);
+   for(const c of CTRLS)if(c.st===cur&&c.recv&&canPour(H,{c}))corners(c,'rgba(255,214,150,.28)',1.5);
+   for(const id in W.slots){const sl=W.slots[id];if(sl.occ||sl.spot||!(sl.st===cur||sl.st==='*'||sl.par&&visible(sl.par))||!sl.acc(H))continue;const r=slotRect(sl);corners({x:r.x,y:r.y+r.h-6,w:r.w,h:6},'rgba(255,214,150,.3)',1.5)}}}
+ if(tg&&(tg.type==='slot'||tg.type==='pour'||tg.type==='tool')){let r;if(tg.type==='slot')r=slotRect(tg.s);else if(tg.type==='pour')r=tg.o?objRect(tg.o):tg.c;else r=tg.pf?objRect(tg.pf):tg.o?objRect(tg.o):tg.c?tg.c:tg.d?objRect(tg.d):tg.sp?{x:tg.sp.x-6,y:tg.sp.y-3,w:12,h:5}:null;
+  if(r)corners(tg.type==='slot'&&!tg.loose?{x:r.x,y:r.y+r.h-8,w:r.w,h:8}:r,'rgba(255,190,100,.95)',2.5)}
+ else if(tg&&tg.type==='bad'){const a=aim();corners({x:a.x-4,y:a.y-4,w:8,h:8},'rgba(255,110,90,.9)',2)}
+ else if(!H&&ptr.in&&hoverOK()){const h=hit(ptr.x,ptr.y);if(h){const r=h.type==='obj'?objRect(h.o):h.c;corners(r,h.type==='obj'&&busy(h.o)?'rgba(255,120,100,.8)':'rgba(255,236,200,.75)',2)}}
+ // guided focus: a soft pulsing bracket on the next thing to use
+ if(cfg.guide==='guided'&&guideNow&&guideNow.st===cur&&!hand.pour){const a=.35+.25*Math.sin(W.t*4);for(const id of guideNow.f||[]){const r=focusRect(id);if(r)corners({x:r.x-1,y:r.y-1,w:r.w+2,h:r.h+2},`rgba(255,180,90,${a})`,3)}}}
+let hoverKey=null,hoverT=0;const hoverOK=()=>true;
 function focusRect(id){const o=objById(id);if(o&&visible(o)&&o!==hand.o)return objRect(o);const c=ctrl(id);if(c&&c.st===cur)return c;const s=W.slots[id];if(s&&(s.st===cur||s.st==='*'))return slotRect(s);if(id==='stack'){const k=CTRLS.find(c=>c.cupStack&&c.st===cur);return k?{x:k.x,y:k.y,w:60,h:k.h}:null}return null}
 function glowRect(r,a){cx.save();cx.globalCompositeOperation='lighter';glow(r.x+r.w/2,r.y+r.h/2,Math.max(r.w,r.h)*.9,'255,180,90',a);cx.restore();cx.strokeStyle=`rgba(255,190,110,${.5+a})`;cx.setLineDash([2,1.5]);cx.lineDashOffset=-W.t*6;cx.strokeRect(r.x-1,r.y-1,r.w+2,r.h+2);cx.setLineDash([])}
 function drawStation(st,ox){cx.save();cx.translate(ox,0);cx.drawImage(bgCanvas(st),0,0,GW,GH);
@@ -915,7 +949,7 @@ function drawStation(st,ox){cx.save();cx.translate(ox,0);cx.drawImage(bgCanvas(s
  if(st==='milk'){drawSteamSide();drawCtrlsDeco('milk')}
  if(st==='v60'){drawV60Fix()}
  if(st==='stove'){drawStove();drawCtrlsDeco('stove')}
- drawStacks(st);
+ drawStacks(st);for(const c of CTRLS)if(c.st===st&&c.drain){R(c.x,c.y,c.w,c.h,C.steelD);R(c.x+1,c.y+1,c.w-2,c.h-3,C.steelK);for(let i=2;i<c.w-2;i+=2)R(c.x+i,c.y+2,.6,c.h-5,'#2a2e33');R(c.x,c.y,c.w,.5,C.steelL);txt('حوض',c.x+c.w/2,c.y+c.h+2.2,2.2,'#c9b8a0')}
  const save=cur;cur=st;const L=drawOrder();cur=save;
  for(const o of L){const p=pos(o);drawObj(o,p)}for(const o of L)readouts(o,pos(o));
  cx.restore()}
@@ -923,7 +957,21 @@ function render(){cx=X;cx.setTransform(PX,0,0,PX,0,0);cx.imageSmoothingEnabled=f
  if(anim){const e=anim.t<.5?2*anim.t*anim.t:1-Math.pow(-2*anim.t+2,2)/2;drawStation(anim.from,-anim.dir*e*GW);drawStation(anim.to,anim.dir*(1-e)*GW)}else drawStation(cur,0);
  if(!anim){drawStreams();drawParts();drawHighlights()}
  drawHeld();if(!anim)drawInsets();
- cx.drawImage(overlay(),0,0,GW,GH)}
+ cx.drawImage(overlay(),0,0,GW,GH);
+ if(window.CAFE_DEBUG&&CAFE_DEBUG.on&&!anim)drawDebug()}
+// F3 debug: hitboxes (cyan), controls (yellow), slots (green), anchors (magenta), pour zones while holding (orange)
+function drawDebug(){cx.save();cx.lineWidth=.3;
+ for(const o of drawOrder()){const r=objRect(o),p=pos(o);cx.strokeStyle='#0ff';cx.strokeRect(r.x,r.y,r.w,r.h);R(p.x-.5,p.y-.5,1,1,'#f0f')}
+ for(const c of CTRLS)if(c.st===cur){cx.strokeStyle='#ff0';cx.strokeRect(c.x,c.y,c.w,c.h)}
+ for(const id in W.slots){const s=W.slots[id];if(!(s.st===cur||s.st==='*'||s.par&&visible(s.par)))continue;const r=slotRect(s);cx.strokeStyle=s.occ?'rgba(0,255,0,.25)':'#0f0';cx.strokeRect(r.x,r.y,r.w,r.h)}
+ if(hand.o){const a=aim();cx.strokeStyle='#fa0';for(const o of W.objs)if(o!==hand.o&&visible(o)&&o.box){const r=pourRect(o);cx.strokeRect(r.x,r.y,r.w,r.h)}R(a.x-.7,a.y-.7,1.4,1.4,'#f80')}
+ R(ptr.x-3,ptr.y,6,.3,'#fff');R(ptr.x,ptr.y-3,.3,6,'#fff');cx.restore()}
+function debugInfo(){if(!active||!W)return null;const v=viewRect(),h=hand.o?null:hit(ptr.x,ptr.y),m=W.fx.m,st=W.fx.st,cup=W.slots.pass.occ;
+ return[`mouse game ${ptr.x.toFixed(1)},${ptr.y.toFixed(1)} (1 unit = ${v.k.toFixed(2)}px)  canvas ${Math.round(v.width)}x${Math.round(v.height)} @${Math.round(v.left)},${Math.round(v.top)}`,
+  `camera: station=${cur}${anim?' sliding→'+anim.to:''}  view=${peeking?'peek (café)':'bar'}  moving=${camMoving()}  modal=${!!modal}  paused=${paused()}`,
+  `hover: ${h?(h.type==='obj'?h.o.id:h.c.id):'—'}   held: ${hand.o?hand.o.id+(hand.pour?' (pouring)':'')+(hand.tool?' ('+hand.tool.t+')':''):'—'}`,
+  `machine: ${m.on?'extracting '+m.t.toFixed(1)+'s':'idle'}  grinder=${W.fx.gr.set}${W.fx.gr.run?' running':''}  steam=${st.on?'on z='+(st.z==null?'-':st.z.toFixed(1)):'off'}  stove=${W.fx.stove.lvl}`,
+  `serving tray: ${cup?cup.id+' '+classify(cup)+' '+cup.box.T.toFixed(0)+'°':'empty'}   guide: ${guideNow?guideNow.k:'—'}`]}
 
 // ───────────────────────── guidance ─────────────────────────
 let guideNow=null,guideAt=0;const guideDone={};
@@ -980,7 +1028,8 @@ function stepsFor(o){const id=o.guideR,r=RECIPES[id];if(!r)return[];let s=[];
 let STEPS=[];
 // steps complete in order; a later "milestone" step that's already done (e.g. the shot is pulled) completes everything before it
 function guideUpdate(){if(!ORDER)return;let found=null;for(let i=STEPS.length-1;i>=0;i--){const s=STEPS[i];if(s.ms&&(guideDone[s.k]||s.ok())){for(let j=0;j<=i;j++)guideDone[STEPS[j].k]=true;break}}
- for(const s of STEPS){if(guideDone[s.k])continue;if(s.ok()){guideDone[s.k]=true;continue}found=s;break}guideNow=found;
+ for(const s of STEPS){if(guideDone[s.k])continue;if(s.ok()){guideDone[s.k]=true;continue}found=s;break}
+ if(guideNow&&found!==guideNow&&guideDone[guideNow.k]&&active){SFX.ding();ui.guide.classList.remove('ok');void ui.guide.offsetWidth;ui.guide.classList.add('ok')}guideNow=found;
  if(found&&found.k==='pass'&&W.slots.pass.occ&&!W.slots.pass.occ.box.empty)found.t='جاهز؟ اضغط «قدّم» تحت.';
  renderGuide()}
 
@@ -993,11 +1042,12 @@ const CSS=`
 .frame.nomotion #c,.frame.nomotion .prep{transition:opacity .25s,visibility 0s}
 .frame.nomotion .prep{transform:none;opacity:0}.frame.nomotion.prepping .prep{opacity:1}.frame.nomotion.prepping #c{transform:none}
 .frame.peek .prep{transform:translateY(101%);visibility:hidden}.frame.peek #c{transform:none;filter:none}
-.frame.prepping:not(.peek) .dlg{left:18%;right:18%;bottom:11%;min-height:0;z-index:6;padding:.9cqi 1.6cqi;background:#1a100af2}
+.frame.prepping:not(.peek) .dlg{left:18%;right:18%;bottom:11%;min-height:0;z-index:6;background:#1a100af2}
 .frame.prepping:not(.peek) .dlg .txt{font-size:clamp(13px,1.7cqi,19px)}
 .frame .card{z-index:9}
+.frame.cam-moving #c,.frame.cam-moving .prep,.frame.cam-moving .dlg{pointer-events:none}
 .pstage{position:relative;min-height:0;display:flex;justify-content:center;align-items:center;background:#0d0805}
-#pc{height:100%;max-width:100%;aspect-ratio:1376/768;display:block;image-rendering:pixelated;cursor:default;touch-action:none;object-fit:contain}
+.prep #pc{width:auto;height:auto;aspect-ratio:auto;flex:none;display:block;image-rendering:pixelated;image-rendering:crisp-edges;cursor:default;touch-action:none;background:#1a120c}
 .pbar{display:flex;justify-content:space-between;align-items:center;gap:1cqi;padding:0 1.2%;background:linear-gradient(#24160d,#1a100a);border-bottom:1px solid #4a2e1a;z-index:4;min-width:0}
 .pbar>div{display:flex;gap:.5cqi;flex-wrap:nowrap;min-width:0}
 .pb{font:700 clamp(10px,1.35cqi,16px) Tajawal,sans-serif;min-height:clamp(26px,3.3cqi,38px);padding:0 1cqi;border-radius:8px;border:1px solid #6b4426;background:#1f140cdd;color:#f6ecdf;cursor:pointer;white-space:nowrap}
@@ -1008,6 +1058,8 @@ const CSS=`
 .pb.go{background:#ffb35c;color:#2a1606;border-color:#ffb35c}.pb.go[disabled]{opacity:.45;cursor:not-allowed}
 .pbot{display:flex;justify-content:space-between;align-items:center;gap:.8cqi;padding:0 1.2%;background:linear-gradient(#1a100a,#24160d);border-top:1px solid #4a2e1a;z-index:4;min-width:0}.pbot>div{display:flex;gap:.6cqi;flex:none}
 .pguide{flex:1;min-width:0;color:#ffe2bd;font:600 clamp(11px,1.45cqi,17px)/1.35 Tajawal,sans-serif;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pguide.ok{animation:gok .7s}@keyframes gok{0%{color:#c8f5b0}100%{color:#ffe2bd}}
+.pb:active{transform:translateY(1px)}.pb{transition:background .12s,border-color .12s}
 .pguide small{color:#c9a27a;font-weight:500;font-size:.85em;margin-inline-start:.5em}
 .pguide[hidden]{visibility:hidden;display:block}
 .ptip{position:absolute;z-index:5;pointer-events:none;background:#0d0805ee;border:1px solid #6b4426;border-radius:6px;color:#f6ecdf;font:600 clamp(11px,1.3cqi,15px)/1.4 Tajawal,sans-serif;padding:3px 8px;max-width:34%;transform:translate(-50%,-130%)}
@@ -1047,9 +1099,10 @@ function buildUI(frame){const st=el('style');st.textContent=CSS;document.head.ap
  root=el('div',{class:'prep','aria-hidden':'true'});cv=el('canvas',{id:'pc',width:GW*PX,height:GH*PX,'aria-label':'منطقة تحضير المشروب'});X=cv.getContext('2d');
  root.insertAdjacentHTML('beforeend',`<div class="pbar"><div class="ptabs" role="tablist">${STATIONS.map((s,i)=>`<button class="pb" data-st="${s.id}" title="${i+1}">${AR(i+1)} <span class="l">${s.n}</span><span class="s">${s.s}</span></button>`).join('')}</div><div><button class="pb" data-a="order">الطلب</button><button class="pb" data-a="book"><span class="l">دفتر الوصفات</span><span class="s">الدفتر</span></button><button class="pb" data-a="hint" hidden>تلميح</button><button class="pb" data-a="set" aria-label="الإعدادات">⚙<span class="l"> إعدادات</span></button></div></div>
  <div class="pstage"></div><div class="ptip" hidden></div><div class="ptoast"></div><div class="ppin" hidden></div>
- <div class="pbot"><div><button class="pb go" data-a="serve" disabled><span class="l">قدّم المشروب</span><span class="s">قدّم</span></button><button class="pb" data-a="peek"><span class="l">شوف الزبون</span><span class="s">الزبون</span></button></div><div class="pguide" hidden></div><div><button class="pb" data-a="exit" hidden><span class="l">طلّعني من التدريب</span><span class="s">خروج</span></button><button class="pb" data-a="restart"><span class="l">ابدأ المشروب من جديد</span><span class="s">من جديد</span></button></div></div>
+ <div class="pbot"><div><button class="pb go" data-a="serve" disabled><span class="l">قدّم المشروب</span><span class="s">قدّم</span></button><button class="pb" data-a="peek"><span class="l">شوف الزبون</span><span class="s">الزبون</span></button></div><div class="pguide" hidden></div><div><button class="pb" data-a="drop" hidden><span class="l">رجّع اللي بيدك</span><span class="s">رجّعه</span></button><button class="pb" data-a="exit" hidden><span class="l">طلّعني من التدريب</span><span class="s">خروج</span></button><button class="pb" data-a="restart"><span class="l">ابدأ المشروب من جديد</span><span class="s">من جديد</span></button></div></div>
  <div class="pmod" hidden></div>`);
- root.querySelector('.pstage').appendChild(cv);frame.appendChild(root);const back=el('button',{class:'pb go pback',hidden:''},'ارجع للبار');back.addEventListener('click',()=>peek(false));frame.appendChild(back);ui.back=back;
+ root.querySelector('.pstage').appendChild(cv);frame.appendChild(root);
+ if(typeof ResizeObserver==='function')new ResizeObserver(fitCanvas).observe(root.querySelector('.pstage'));addEventListener('resize',fitCanvas);const back=el('button',{class:'pb go pback',hidden:''},'ارجع للبار');back.addEventListener('click',()=>peek(false));frame.appendChild(back);ui.back=back;
  ui.guide=root.querySelector('.pguide');ui.tip=root.querySelector('.ptip');ui.toast=root.querySelector('.ptoast');ui.pin=root.querySelector('.ppin');ui.mod=root.querySelector('.pmod');ui.serve=root.querySelector('[data-a=serve]');ui.hint=root.querySelector('[data-a=hint]');ui.exit=root.querySelector('[data-a=exit]');
  root.querySelectorAll('[data-st]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.st)));
  root.querySelector('[data-a=order]').addEventListener('click',()=>openTicket());
@@ -1059,35 +1112,38 @@ function buildUI(frame){const st=el('style');st.textContent=CSS;document.head.ap
  ui.serve.addEventListener('click',()=>inspect());
  root.querySelector('[data-a=peek]').addEventListener('click',()=>peek(true));
  root.querySelector('[data-a=restart]').addEventListener('click',()=>confirmBox('تبدأ المشروب من جديد؟','كل اللي سويته في هالمشروب ينكب، والأدوات ترجع مكانها. طلب الزبون يبقى.','إيه، من جديد',()=>{const keep=cur;newWorld();cur=keep;resetGuide();toast('بدأت من جديد.')}));
+ root.querySelector('[data-a=drop]').addEventListener('click',()=>{returnHeld()});
  ui.exit.addEventListener('click',()=>confirmBox('تطلع من التدريب؟','','إيه',()=>finish(null)));
  ui.pin.addEventListener('click',()=>openTicket());
- cv.addEventListener('pointerdown',onDown);cv.addEventListener('pointermove',onMove);cv.addEventListener('pointerup',onUp);cv.addEventListener('pointercancel',onUp);
+ cv.addEventListener('pointerdown',onDown);cv.addEventListener('pointermove',onMove);cv.addEventListener('pointerup',onUp);cv.addEventListener('pointercancel',endPress);cv.addEventListener('lostpointercapture',()=>{if(ptr.down)endPress()});
+ addEventListener('blur',endPress);document.addEventListener('visibilitychange',()=>{if(document.hidden)endPress()});
  cv.addEventListener('pointerleave',()=>{ptr.in=false;ui.tip.hidden=true});cv.addEventListener('contextmenu',e=>{e.preventDefault()});cv.addEventListener('wheel',onWheel,{passive:false});
  addEventListener('keydown',onKey)}
 let tipAt=0,hintUntil=0;
-function updateTip(){if(!ptr.in||anim||modal){ui.tip.hidden=true;return}let n='',a='';
+function updateTip(){if(!ptr.in||anim||modal||camMoving()){ui.tip.hidden=true;return}let n='',a='',key=null;
  if(hand.o){const tg=target(),H=hand.o;n=H.n+(H.box&&!H.box.empty?' — '+contents(H):'');
   if(!tg)a=H.kind==='spoon'||H.kind==='paper'?'اضغط على المكان اللي تبي تحطها فيه':'حطه على الطاولة أو في مكان، أو زر الفأرة اليمين يرجّعه';
   else if(tg.type==='pour')a=(cfg.simple?'اضغط مرة عشان تصب، ومرة ثانية عشان توقف':'اضغط مطوّل عشان تصب')+' في '+(tg.o?tg.o.n:tg.c.n);
   else if(tg.type==='slot')a='اضغط عشان تحطه'+(tg.s.wand?' تحت ذراع البخار':tg.s.id==='group'?' في المكينة':tg.s.pass?' على صينية التقديم':'');
   else if(tg.type==='tool')a={tamper:'اضغط مطوّل عشان تكبس (خلّه بالنص)',wdt:cfg.simple?'اضغط عشان توزّع':'اضغط واسحب فوق البن عشان توزّعه',towel:'اضغط عشان تنظّف',wipe:'اضغط عشان تمسح',stir:'اضغط واسحب بشكل دائري عشان تحرّك',spoon:'اضغط عشان تضيفها',back:'اضغط عشان ترجّعها',paper:'اضغط عشان تحط الورقة'}[tg.act]||'';
   else if(tg.type==='bad')a=tg.msg}
- else{const h=hit(ptr.x,ptr.y);if(!h){ui.tip.hidden=true;cv.style.cursor='default';return}
-  if(h.type==='obj'){const o=h.o;n=o.n+(o.box&&!o.box.empty?' — '+contents(o):o.box?' — فاضي':'');a=o.slot==='group'?(o.lock>=1?'اضغط عشان تفكّه':'اضغط عشان يلف ويقفل، أو اسحبه عشان تشيله'):o.slot==='wand'?'اسحبه لفوق وتحت عشان تتحكم بعمق الذراع، أو اضغط عشان تشيله':'اضغط أو اسحب عشان تشيله';cv.style.cursor='grab'}
+ else{const h=hit(ptr.x,ptr.y);if(!h){ui.tip.hidden=true;cv.style.cursor='default';hoverKey=null;return}key=h.type==='obj'?h.o.id:h.c.id;if(key!==hoverKey){hoverKey=key;hoverT=performance.now()+260}
+  if(h.type==='obj'){const o=h.o;n=o.n+(o.box&&!o.box.empty?' — '+contents(o):o.box?' — فاضي':'');a=busy(o)?'مشغول: وقّف الاستخلاص أول':o.slot==='group'?(o.lock>=1?'اضغط عشان تفكّه':'اضغط عشان يلف ويقفل، أو اسحبه عشان تشيله'):o.slot==='wand'?'اسحبه لفوق وتحت عشان تتحكم بعمق الذراع، أو اضغط عشان تشيله':'اضغط أو اسحب عشان تشيله';cv.style.cursor=busy(o)?'not-allowed':'grab'}
   else{n=h.c.n;a=h.c.tip||'';cv.style.cursor='pointer'}}
  if(cfg.guide==='advanced')a='';
- cv.style.cursor=hand.o?'grabbing':cv.style.cursor;
- const r=cv.getBoundingClientRect(),fr=root.getBoundingClientRect();ui.tip.innerHTML=`${esc(n)}${a?`<small>${esc(a)}</small>`:''}`;ui.tip.hidden=!n;
- ui.tip.style.left=(r.left-fr.left)+clamp((ptr.x/GW)*r.width,80,r.width-80)+'px';ui.tip.style.top=(r.top-fr.top)+Math.max(30,(ptr.y/GH)*r.height-6)+'px'}
+ if(hand.o){const tg=target();cv.style.cursor=tg&&tg.type==='bad'?'not-allowed':'grabbing'}
+ if(!hand.o&&performance.now()<hoverT){ui.tip.hidden=true;return}
+ const fr=root.getBoundingClientRect();ui.tip.innerHTML=`${esc(n)}${a?`<small>${esc(a)}</small>`:''}`;ui.tip.hidden=!n;
+ const v=viewRect();ui.tip.style.left=(v.left-fr.left)+clamp((ptr.x/GW)*v.width,90,v.width-90)+'px';ui.tip.style.top=(v.top-fr.top)+Math.max(34,(ptr.y/GH)*v.height-14)+'px'}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 function contents(o){const b=o.box,parts=[];for(const k in b.m){const v=b.m[k];if(v<.05)continue;const ing=ING[k];parts.push(`${k==='chai'?(b.d.chai&&b.d.chai.milkR>.15?'كرك':'شاي'):ing.s} ${fmt(v,v<10?1:0)}${ing.solid?' غ':ing.milk||k==='water'?' مل':' غ'}`)}if(b.foam>2)parts.push('رغوة');if(b.liq>3)parts.push(fmt(b.T)+'°');return parts.join('، ')}
 function toast(msg,soft){if(!ui.toast)return;const d=el('div',soft?{class:'soft'}:null,esc(msg));ui.toast.appendChild(d);setTimeout(()=>d.remove(),4000);while(ui.toast.children.length>3)ui.toast.firstChild.remove()}
 function renderGuide(){if(!ui.guide)return;const show=guideNow&&(cfg.guide==='guided'||performance.now()<hintUntil);ui.hint.hidden=cfg.guide==='guided';
  if(show){const stn=guideNow.st&&guideNow.st!==cur?`<small>(في محطة ${STATIONS.find(s=>s.id===guideNow.st).n})</small>`:'';const html=esc(guideNow.t)+stn;if(ui.guide.innerHTML!==html)ui.guide.innerHTML=html;ui.guide.hidden=false}else ui.guide.hidden=true;
  root.querySelectorAll('[data-st]').forEach(b=>{b.setAttribute('aria-current',b.dataset.st===cur);b.classList.toggle('need',!!(show&&guideNow.st&&guideNow.st!==cur&&guideNow.st===b.dataset.st))});
- const ok=W&&W.slots.pass.occ&&!W.slots.pass.occ.box.empty;ui.serve.disabled=!ok;ui.serve.classList.toggle('need',ok&&cfg.guide==='guided')}
+ const ok=W&&W.slots.pass.occ&&!W.slots.pass.occ.box.empty;ui.serve.disabled=!ok;const db=root.querySelector('[data-a=drop]');db.hidden=!hand.o;ui.serve.classList.toggle('need',ok&&cfg.guide==='guided')}
 function resetGuide(){for(const k in guideDone)delete guideDone[k];STEPS=stepsFor(ORDER);guideUpdate()}
-function go(st){if(st===cur||anim)return;const i=STATIONS.findIndex(s=>s.id===cur),j=STATIONS.findIndex(s=>s.id===st);if(hand.pour)stopPour();if(hand.tool)toolUp();
+function go(st){if(st===cur||anim)return;endPress();const i=STATIONS.findIndex(s=>s.id===cur),j=STATIONS.findIndex(s=>s.id===st);if(hand.pour)stopPour();if(hand.tool)toolUp();
  if(cfg.motion)anim={from:cur,to:st,dir:j>i?1:-1,t:0};cur=st;SFX.swish();renderGuide()}
 // ---------- order ticket ----------
 let ORDN=Number(store.get('cafe.ordn',0))||0;
@@ -1144,10 +1200,10 @@ function inspect(){const cup=W.slots.pass.occ;if(!cup||cup.box.empty)return;if(h
   m.querySelector('[data-t=serve]').addEventListener('click',()=>{closeModal();serve(cup)})})}
 let serving=false;
 function serve(cup){if(serving)return;serving=true;const res=evaluate(cup,ORDER);emit('complete',res);SFX.cup();finish(res)}
-function finish(res){silenceAll();if(hand.o)returnHeld();active=false;root.setAttribute('aria-hidden','true');host.frame.classList.remove('prepping','peek');ui.back.hidden=true;ui.tip.hidden=true;
+function finish(res){silenceAll();endPress();if(hand.o)returnHeld();camMove();active=false;root.setAttribute('aria-hidden','true');host.frame.classList.remove('prepping','peek');ui.back.hidden=true;ui.tip.hidden=true;
  if(res){emit('served',res);emit('evaluated',res)}
  setTimeout(()=>{serving=false;const d=done;done=null;ORDER=null;d&&d(res)},cfg.motion?650:250)}
-function peek(on){peeking=on;host.frame.classList.toggle('peek',on);ui.back.hidden=!on;if(on){if(hand.pour)stopPour();ui.tip.hidden=true}}
+function peek(on){camMove();endPress();peeking=on;host.frame.classList.toggle('peek',on);ui.back.hidden=!on;if(on){if(hand.pour)stopPour();ui.tip.hidden=true}}
 // feedback card (practice / detailed mode)
 function feedbackHTML(res){if(!res)return'';const word=v=>v>=85?'ممتاز':v>=68?'زين':v>=50?'مقبول':'يبيله شغل';
  return`<div class="fb">${res.categories.map(c=>`<div><span>${esc(c.n)}</span><i><b style="width:${c.v}%"></b></i><span>${word(c.v)} (${AR(c.v)})</span></div>`).join('')}</div>${res.mismatches.length||res.notes.length?`<ul>${[...res.mismatches,...res.notes].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p>ما عندي ملاحظات. شغل باريستا.</p>'}`}
@@ -1167,7 +1223,7 @@ function start(order,opt={}){if(active)return Promise.reject(new Error('prep alr
  hand.o=null;hand.pour=null;hand.tool=null;anim=null;holdN=0;modal=null;peeking=false;pinned=cfg.guide!=='advanced'&&!practice?false:false;
  au();if(BUS)BUS.gain.value=cfg.sfx*.9;
  ui.exit.hidden=!practice;applyCfg();resetGuide();renderPin();closeModal();
- active=true;root.setAttribute('aria-hidden','false');host.frame.classList.add('prepping');host.frame.classList.remove('peek');
+ active=true;camMove();root.setAttribute('aria-hidden','false');host.frame.classList.add('prepping');host.frame.classList.remove('peek');
  emit('order',ORDER);emit('start',ORDER);
  if(cfg.guide==='guided'&&!store.get('cafe.prep.seen',false)){store.set('cafe.prep.seen',true);setTimeout(()=>toast('تقدر تشوف طلب الزبون من زر «الطلب»، والطريقة من «دفتر الوصفات».',true),900)}
  return new Promise(res=>{done=res})}
@@ -1176,11 +1232,11 @@ const API={
  start,
  hold(on){holdN=Math.max(0,holdN+(on?1:-1));if(on&&hand.pour)stopPour()},
  on(e,f){(LS[e]=LS[e]||[]).push(f)},off(e,f){LS[e]=(LS[e]||[]).filter(x=>x!==f)},
- active:()=>active,peek,
+ active:()=>active,peek,debugInfo,
  // draw a served drink (snapshot from a result) on another canvas; x,y = bottom-centre in that canvas's pixels, s = pixel size
  drawServed(ctx,drink,x,y,s=4){if(!drink)return;const save=cx;cx=ctx;ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.imageSmoothingEnabled=false;cupShape(drink.cupT,0,0,drink);ctx.restore();cx=save},
  feedbackHTML,recipes:RECIPES,cfg,
  // for tests and future content
- _debug:{get W(){return W},get hand(){return hand},get cur(){return cur},set cur(v){cur=v},classify,evaluate,objById,put,target,ptr,update,stopShot,go,STEPS:()=>STEPS,guide:()=>guideNow}};
+ _debug:{hit,objRect,drawOrder,CTRLS,viewRect,get W(){return W},get hand(){return hand},get cur(){return cur},set cur(v){cur=v},classify,evaluate,objById,put,target,ptr,update,stopShot,go,STEPS:()=>STEPS,guide:()=>guideNow}};
 window.Barista=API;
 })();
