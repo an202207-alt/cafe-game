@@ -61,7 +61,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1376/768;image-renderin
 <div class="dlg" id="dlg" hidden><div class="who" id="who"></div><div class="txt" id="txt"></div><div id="ui"></div><span class="more" id="more" hidden>&#9660;</span></div>
 <div class="card" id="card"><div><h2>المقهى</h2><p>الساعة ١٢ ونص بالليل. المطر ما وقف، والمقهى فاضي.</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="go" id="start">الليلة الأولى: عبدالله</button><button class="go" id="start2">الليلة الثانية: زبونة جديدة</button></div></div></div>
 </div>
-<div class="tools"><p>نسخة تجريبية: الذكرى تظهر كنص الحين، وبتصير مرحلة تنلعب بعدين.</p><button id="snd" aria-pressed="true">صوت المطر</button></div>
+<div class="tools"><p>نسخة تجريبية: الذكرى تظهر كنص الحين، وبتصير مرحلة تنلعب بعدين.</p><div style="display:flex;gap:8px"><button id="mus" aria-pressed="true">الموسيقى</button><button id="snd" aria-pressed="true">صوت المطر</button></div></div>
 </div>
 <script>
 {
@@ -94,6 +94,30 @@ function tone(f,d,v=.05,type='sine',delay=0){if(!soundOn||!AC)return;const o=AC.
 function noise(d,f,q,v){if(!soundOn||!AC)return;const len=AC.sampleRate*d,b=AC.createBuffer(1,len,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<len;i++)c[i]=Math.random()*2-1;const s=AC.createBufferSource();s.buffer=b;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;const g=AC.createGain();g.gain.setValueAtTime(v,AC.currentTime);g.gain.linearRampToValueAtTime(.0001,AC.currentTime+d);s.connect(bp).connect(g).connect(AC.destination);s.start()}
 const bell=()=>{tone(1760,1.2,.04);tone(2350,1,.03,'sine',.12)};
 const blip=()=>tone(rnd(380,460),.03,.012,'triangle');
+
+// music: soft generated lo-fi loop (pad + electric piano + sparse melody), no files needed
+let MG,mLP,musicOn=true,mStarted=false,mNext=0,mStep=0,mTimer;
+const mf=m=>440*Math.pow(2,(m-69)/12);
+const CHORDS=[{b:45,n:[57,60,64,67,71]},{b:41,n:[53,57,60,64,67]},{b:48,n:[55,59,64,67]},{b:40,n:[52,55,59,62,67]}];
+const MEL=[69,72,74,76,79,81];
+const BEAT=60/64,EIGHTH=BEAT/2,CHORD_STEPS=16; // each chord lasts 2 bars
+function musicInit(){
+ MG=AC.createGain();MG.gain.value=0;mLP=AC.createBiquadFilter();mLP.type='lowpass';mLP.frequency.value=2400;
+ const len=AC.sampleRate*2.8,ir=AC.createBuffer(2,len,AC.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
+ const rv=AC.createConvolver();rv.buffer=ir;const wet=AC.createGain();wet.gain.value=.45;
+ MG.connect(mLP);mLP.connect(AC.destination);mLP.connect(rv).connect(wet).connect(AC.destination)}
+function mVoice(f,t0,dur,v,type,att){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(v,t0+att);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g).connect(MG);o.start(t0);o.stop(t0+dur+.05)}
+function key(m,t0,v){mVoice(mf(m),t0,2.6,v,'sine',.01);mVoice(mf(m)*2,t0,1.1,v*.25,'sine',.01)}
+function mSchedule(){
+ while(mNext<AC.currentTime+.4){
+  const ci=Math.floor(mStep/CHORD_STEPS)%CHORDS.length,ch=CHORDS[ci],s=mStep%CHORD_STEPS,t0=mNext;
+  if(s===0){const len=EIGHTH*CHORD_STEPS;mVoice(mf(ch.b),t0,len,.05,'sine',.4);
+   ch.n.forEach(m=>{mVoice(mf(m)*1.002,t0,len+.6,.012,'triangle',1.4);mVoice(mf(m)*.998,t0,len+.6,.012,'triangle',1.4)})}
+  if(s%4===0||(s%4===3&&Math.random()<.3)){const m=ch.n[(s/2+Math.floor(Math.random()*2))%ch.n.length|0];key(m,t0+rnd(0,.02),.035)}
+  if(s%2===0&&s>2&&Math.random()<.28){key(MEL[Math.floor(Math.random()*MEL.length)],t0,.03)}
+  mNext+=EIGHTH;mStep++}}
+function musicStart(){if(mStarted)return;mStarted=true;musicInit();mNext=AC.currentTime+.2;mTimer=setInterval(mSchedule,100);musicLevel()}
+function musicLevel(dark){if(!MG)return;MG.gain.setTargetAtTime(musicOn?(dark?.5:.9):0,AC.currentTime,.8);mLP.frequency.setTargetAtTime(dark?700:2400,AC.currentTime,.8)}
 
 // drawing
 function glow(x,y,r,col,a){if(a<=0)return;const g=X.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(1,`rgba(${col},0)`);X.fillStyle=g;X.fillRect(x-r,y-r,r*2,r*2)}
@@ -162,7 +186,7 @@ async function brew(){dlg.hidden=false;who.textContent='';txt.className='txt nar
  props.brewing=true;noise(1.4,2200,1.2,.08);for(let i=0;i<=100;i+=2){$('pb').style.width=i+'%';if(i===50){noise(1.6,5000,.6,.05)}await wait(55)}
  props.brewing=false;props.cup=true;tone(900,.15,.03,'triangle');ui.innerHTML=''}
 
-async function memory(){dlg.hidden=true;memT=1;await wait(1200);
+async function memory(){dlg.hidden=true;memT=1;musicLevel(true);await wait(1200);
  const card=$('card');card.innerHTML='<div><h2>ذكرى عبدالله</h2><p>قبل ٨ سنين. الشركة فاضية، والساعة ١١ بالليل.</p><p style="color:#9b8a78;font-size:.85em">هنا بتلعب الذكرى بنفسك: تختبي بين المكاتب وما تنشاف.</p></div>';card.hidden=false;await wait(2600);card.hidden=true;
  await say('','عبدالله متأخر يخلّص تقرير... وفجأة صراخ من مكتب المدير.','nar');
  await say('صوت','يا فيصل لا تسويها!','');
@@ -170,7 +194,7 @@ async function memory(){dlg.hidden=true;memT=1;await wait(1200);
  await say('','جواله يرن. المتصل: المدير.','nar');
  await say('المدير','وينك؟','');
  await say(A,'(يهمس) ...في البيت.','');
- dlg.hidden=true;memT=-1;await wait(1200);memT=0}
+ dlg.hidden=true;memT=-1;musicLevel();await wait(1200);memT=0}
 
 async function play(){
  WHO=PEOPLE.abd;
@@ -237,9 +261,10 @@ async function play2(){
  dlg.hidden=true;cust.leaving=true;cust.target=1360;await wait(2600);doorGlow=1;bell();props.cup=false;await wait(1400);
  const card=$('card');card.innerHTML='<div><h2>تكمل...</h2><p>قصتها ونهاياتها نكتبها بعدين. هذي بس عشان تشوف شكلها في المقهى.</p><button class="go" id="again">رجوع للقائمة</button></div>';card.hidden=false;
  $('again').addEventListener('click',menuCard)}
-const begin=f=>{ac();if(soundOn)rainGain.gain.setTargetAtTime(.1,AC.currentTime,.5);$('card').hidden=true;f()};
+const begin=f=>{ac();musicStart();if(soundOn)rainGain.gain.setTargetAtTime(.1,AC.currentTime,.5);$('card').hidden=true;f()};
 $('start').addEventListener('click',()=>begin(play));$('start2').addEventListener('click',()=>begin(play2));
 const sb=$('snd');sb.addEventListener('click',()=>{soundOn=!soundOn;sb.setAttribute('aria-pressed',soundOn);if(AC)rainGain.gain.setTargetAtTime(soundOn?.1:0,AC.currentTime,.3)});
+const mb=$('mus');mb.addEventListener('click',()=>{musicOn=!musicOn;mb.setAttribute('aria-pressed',musicOn);musicLevel(memT>0)});
 BG.onload=()=>requestAnimationFrame(loop);
 }
 </script>
