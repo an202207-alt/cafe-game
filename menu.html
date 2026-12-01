@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>قهوة المغرب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f6ecdf;--mute:#b9a48d;--amber:#ffb35c;--neon:#ffd08a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#05070f;color:var(--ink);font:16px/1.5 Tajawal,system-ui,sans-serif;overflow:hidden}
+.stage{position:fixed;inset:0;display:grid;place-items:center;background:#05070f}
+.frame{position:relative;width:min(100vw,calc(100vh*1536/864));aspect-ratio:1536/864;container-type:inline-size;overflow:hidden;user-select:none;-webkit-user-select:none}
+.bg{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;display:block}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,#02040c99 0%,#02040c44 28%,transparent 45%);pointer-events:none}
+
+/* hanging sign */
+.rod{position:absolute;left:36.6%;top:22.3%;width:8.6%;height:.45cqi;background:#1b1512;box-shadow:0 .12cqi 0 #3a2a1f;border-radius:.2cqi}
+.rod::before{content:"";position:absolute;left:-.4cqi;top:-.25cqi;width:.9cqi;height:.9cqi;border-radius:50%;background:#1b1512}
+.sign{position:absolute;left:34.6%;top:22.6%;width:13.4%;transform-origin:50% 0;animation:swing 4.2s ease-in-out infinite}
+@keyframes swing{0%,100%{transform:rotate(1.6deg)}50%{transform:rotate(-1.6deg)}}
+.chain{position:absolute;top:0;width:.25cqi;height:2.2cqi;background:repeating-linear-gradient(#4a3b30 0 .35cqi,#1b1512 .35cqi .55cqi)}
+.chain.a{left:22%}.chain.b{right:22%}
+.board{position:absolute;top:2.1cqi;left:0;right:0;padding:.9cqi .6cqi 1cqi;background:#140d0a;border:.28cqi solid #3b2618;border-radius:.6cqi;box-shadow:0 .8cqi 2cqi #000a;text-align:center}
+.cup{display:block;width:3.4cqi;height:auto;margin:0 auto .3cqi}
+.cup path,.cup rect{stroke:var(--neon);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.name{font:700 2.15cqi/1.15 'Reem Kufi',Tajawal,sans-serif;color:var(--neon);white-space:nowrap}
+.lit .cup{filter:drop-shadow(0 0 .3cqi #ffb35c) drop-shadow(0 0 .9cqi #ff8a2a)}
+.lit .name{text-shadow:0 0 .3cqi #ffcf8a,0 0 .9cqi #ff9a3c,0 0 1.8cqi #ff7a1a}
+.sign:not(.lit) .cup path,.sign:not(.lit) .cup rect{stroke:#5a4632}
+.sign:not(.lit) .name{color:#5a4632}
+.halo{position:absolute;left:30%;top:18%;width:22%;height:24%;border-radius:50%;background:radial-gradient(closest-side,#ff9a3c40,transparent);pointer-events:none;transition:opacity .05s}
+
+/* menu */
+.menu{position:absolute;left:6.5%;top:44%;width:24%;display:grid;gap:.4cqi}
+.menu button{all:unset;cursor:pointer;font:500 2.1cqi/1.3 Tajawal,sans-serif;color:#d9c6ad;padding:.45cqi 1cqi;border-radius:.4cqi;display:flex;align-items:center;gap:.8cqi;transition:color .15s,background .15s}
+.menu button::before{content:"";width:.6cqi;height:.6cqi;background:var(--amber);opacity:0;transition:opacity .15s;flex:none}
+.menu button:hover,.menu button:focus-visible{color:#fff4e4;background:#ffb35c14}
+.menu button:hover::before,.menu button:focus-visible::before{opacity:1}
+.menu button.main{font-weight:700;color:var(--amber);font-size:2.5cqi}
+.hint{position:absolute;left:6.5%;bottom:5%;color:#8a7a6a;font-size:1.15cqi}
+
+.panel{position:absolute;inset:0;display:grid;place-items:center;background:#05070fd8;padding:4%}
+.panel[hidden]{display:none}
+.card{background:#1a100a;border:2px solid #6b4426;border-radius:1cqi;padding:2.2cqi 2.6cqi;max-width:58cqi;width:100%}
+.card h2{margin:0 0 1cqi;font:700 2.6cqi 'Reem Kufi',Tajawal,sans-serif;color:var(--amber)}
+.card p{margin:.4cqi 0;font-size:1.7cqi;color:#e2d2bd}
+.people{display:grid;grid-template-columns:repeat(auto-fit,minmax(14cqi,1fr));gap:1.2cqi;margin:1cqi 0}
+.person{background:#2c1b10;border:1px solid #6b4426;border-radius:.8cqi;padding:1cqi;text-align:center}
+.person img{width:100%;height:12cqi;object-fit:cover;object-position:top;image-rendering:pixelated}
+.person b{display:block;font-size:1.7cqi}
+.person span{display:block;color:var(--mute);font-size:1.3cqi}
+.person.locked{opacity:.45}
+.row{display:flex;justify-content:space-between;align-items:center;gap:1cqi;padding:.8cqi 0;border-bottom:1px solid #3a2618;font-size:1.7cqi}
+.toggle,.close{font:700 1.6cqi Tajawal,sans-serif;min-height:44px;padding:0 1.6cqi;border-radius:.6cqi;border:1px solid #6b4426;background:#2c1b10;color:var(--ink);cursor:pointer}
+.toggle[aria-pressed=true]{background:var(--amber);color:#2a1606}
+.close{margin-top:1.4cqi;background:var(--amber);color:#2a1606;border:0}
+.fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .9s}
+.fade.on{opacity:1;pointer-events:auto}
+.bye{position:absolute;inset:0;display:grid;place-items:center;font:700 3cqi 'Reem Kufi',Tajawal,sans-serif;color:var(--amber);opacity:0;transition:opacity 1.2s .6s;pointer-events:none}
+.fade.on.bye-on + .bye{opacity:1}
+@media (prefers-reduced-motion:reduce){.sign{animation:none}}
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="frame" id="frame">
+<img class="bg" src="menu_bg.jpg" alt="قهوة المغرب من برا بالليل، والمطر نازل">
+<canvas id="fx" width="768" height="432"></canvas>
+<div class="shade"></div>
+<div class="halo" id="halo"></div>
+<div class="rod"></div>
+<div class="sign lit" id="sign" role="img" aria-label="لوحة قهوة المغرب">
+ <i class="chain a"></i><i class="chain b"></i>
+ <div class="board">
+  <svg class="cup" viewBox="0 0 60 44" aria-hidden="true"><path d="M8 16h34v10a14 14 0 0 1-14 14h-6A14 14 0 0 1 8 26z"/><path d="M42 19h4a6 6 0 0 1 0 12h-5"/><path d="M19 4c-2 3 2 5 0 8M27 3c-2 3 2 5 0 8M35 4c-2 3 2 5 0 8"/></svg>
+  <div class="name">قهوة المغرب</div>
+ </div>
+</div>
+
+<nav class="menu" aria-label="القائمة الرئيسية">
+ <button class="main" id="open">افتح المقهى</button>
+ <button id="book">دفتر الزباين</button>
+ <button id="settings">الإعدادات</button>
+ <button id="quit">خروج</button>
+</nav>
+<p class="hint">اضغط أي مكان عشان تسمع المطر</p>
+
+<div class="panel" id="pBook" hidden><div class="card">
+ <h2>دفتر الزباين</h2>
+ <p>الناس اللي مرّوا على المقهى، وقصصهم.</p>
+ <div class="people">
+  <div class="person"><img src="abd_neutral.png" alt=""><b>عبدالله</b><span>الليلة الأولى</span></div>
+  <div class="person"><img src="g2_neutral.png" alt=""><b>الزبونة</b><span>الليلة الثانية</span></div>
+  <div class="person locked"><div style="height:12cqi;display:grid;place-items:center;font-size:4cqi;color:#6b4426">؟</div><b>؟؟؟</b><span>ما جا للحين</span></div>
+ </div>
+ <button class="close" data-close>رجوع</button>
+</div></div>
+
+<div class="panel" id="pSet" hidden><div class="card">
+ <h2>الإعدادات</h2>
+ <div class="row"><span>صوت المطر</span><button class="toggle" id="tRain" aria-pressed="true">شغّال</button></div>
+ <div class="row"><span>المؤثرات</span><button class="toggle" id="tSfx" aria-pressed="true">شغّالة</button></div>
+ <button class="close" data-close>رجوع</button>
+</div></div>
+
+<div class="fade" id="fade"></div><div class="bye">تصبح على خير</div>
+</div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const C=$('fx'),X=C.getContext('2d'),W=C.width,H=C.height;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const drops=Array.from({length:120},()=>({x:rnd(0,W),y:rnd(-H,H),v:rnd(3.5,6),l:rnd(4,9)}));
+let splashes=[];
+const sign=$('sign'),halo=$('halo');
+let lit=true,nextFlick=performance.now()+rnd(2500,6000),flickSeq=[];
+
+// settings
+const store={get(k,d){try{const v=localStorage.getItem('qm_'+k);return v===null?d:v==='1'}catch(e){return d}},set(k,v){try{localStorage.setItem('qm_'+k,v?'1':'0')}catch(e){}}};
+let rainOn=store.get('rain',true),sfxOn=store.get('sfx',true);
+
+// audio
+let AC,rainG,neonG;
+function ac(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();
+ const len=AC.sampleRate*2,b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;l=(l+.02*w)/1.02;d[i]=w*.5+l*3}
+ const s=AC.createBufferSource();s.buffer=b;s.loop=true;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1100;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=200;
+ rainG=AC.createGain();rainG.gain.value=0;s.connect(hp).connect(lp).connect(rainG).connect(AC.destination);s.start();
+ const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=120;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=600;neonG=AC.createGain();neonG.gain.value=0;o.connect(f).connect(neonG).connect(AC.destination);o.start()}
+ if(AC.state==='suspended')AC.resume();applyAudio();$('frame').querySelector('.hint').hidden=true}
+function applyAudio(){if(!AC)return;rainG.gain.setTargetAtTime(rainOn?.09:0,AC.currentTime,.4);neonG.gain.setTargetAtTime(sfxOn&&lit?.006:0,AC.currentTime,.02)}
+function tone(f,d,v=.04,delay=0){if(!sfxOn||!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+delay;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
+const bell=()=>{tone(1760,1.3,.05);tone(2350,1.1,.035,.13)};
+const click=()=>tone(520,.06,.03);
+document.addEventListener('pointerdown',ac,{once:true});document.addEventListener('keydown',ac,{once:true});
+
+function setLit(v){lit=v;sign.classList.toggle('lit',v);halo.style.opacity=v?1:.1;if(AC&&sfxOn){neonG.gain.setTargetAtTime(v?.006:0,AC.currentTime,.01);if(!v)tone(90,.05,.02)}}
+function planFlick(now){const n=Math.random()<.5?2:Math.random()<.5?3:1;let t=now;flickSeq=[];
+ for(let i=0;i<n;i++){t+=rnd(30,90);flickSeq.push([t,false]);t+=rnd(40,140);flickSeq.push([t,true])}
+ if(Math.random()<.25){t+=rnd(80,200);flickSeq.push([t,false]);t+=rnd(500,1400);flickSeq.push([t,true])}
+ nextFlick=t+rnd(2500,7000)}
+
+function frame(now){
+ if(now>=nextFlick&&!flickSeq.length)planFlick(now);
+ while(flickSeq.length&&now>=flickSeq[0][0]){setLit(flickSeq.shift()[1])}
+ X.clearRect(0,0,W,H);
+ X.strokeStyle='rgba(190,210,245,.28)';X.lineWidth=1;X.beginPath();
+ for(const d of drops){d.y+=d.v;d.x-=d.v*.18;if(d.y>H*rnd(.8,1)){if(d.y<H&&Math.random()<.5)splashes.push({x:d.x,y:d.y,a:0});d.y=rnd(-40,0);d.x=rnd(0,W*1.15)}
+  X.moveTo(d.x,d.y);X.lineTo(d.x+d.l*.18,d.y-d.l)}
+ X.stroke();
+ for(const s of splashes){s.a++;X.fillStyle=`rgba(200,215,240,${.35*(1-s.a/10)})`;X.fillRect(s.x-1-s.a*.25,s.y,1,1);X.fillRect(s.x+1+s.a*.25,s.y,1,1)}
+ splashes=splashes.filter(s=>s.a<10);
+ // sign reflection on wet ground
+ if(lit){const g=X.createRadialGradient(W*.41,H*.86,0,W*.41,H*.86,W*.07);g.addColorStop(0,'rgba(255,170,80,.13)');g.addColorStop(1,'rgba(255,170,80,0)');X.fillStyle=g;X.fillRect(W*.3,H*.78,W*.22,H*.16)}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+// menu
+const open=p=>{click();p.hidden=false;p.querySelector('button').focus()};
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{click();b.closest('.panel').hidden=true}));
+$('book').addEventListener('click',()=>open($('pBook')));
+$('settings').addEventListener('click',()=>open($('pSet')));
+const tR=$('tRain'),tS=$('tSfx');
+function paint(){tR.setAttribute('aria-pressed',rainOn);tR.textContent=rainOn?'شغّال':'طافي';tS.setAttribute('aria-pressed',sfxOn);tS.textContent=sfxOn?'شغّالة':'طافية'}paint();
+tR.addEventListener('click',()=>{rainOn=!rainOn;store.set('rain',rainOn);paint();applyAudio()});
+tS.addEventListener('click',()=>{sfxOn=!sfxOn;store.set('sfx',sfxOn);paint();applyAudio();click()});
+$('open').addEventListener('click',()=>{ac();bell();$('fade').classList.add('on');setTimeout(()=>location.href='index.html',1100)});
+$('quit').addEventListener('click',()=>{const f=$('fade');f.classList.add('on','bye-on');if(AC)rainG.gain.setTargetAtTime(0,AC.currentTime,.8);setTimeout(()=>{f.classList.remove('on','bye-on')},3500)});
+addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.panel').forEach(p=>p.hidden=true)});
+}
+</script>
+</body>
+</html>
