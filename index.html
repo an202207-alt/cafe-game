@@ -361,8 +361,8 @@ const A='عبدالله',ME='أنت';
 // order: {customer, recipe | accept[], shots, milk, sugar, note, tolerance}. Returns the evaluated result
 // (result.orderMatch, result.reaction: delighted/satisfied/neutral/disappointed/wrong/unacceptable, result.score 0–100).
 async function brew(order){dlg.hidden=true;ui.innerHTML='';props.cup=false;props.drink=null;props.cupX=Math.round(actorFor(order.customer).seat+18);
- // Chapter 00 only: the new bar (bar2.js). Every other night keeps barista.js.
- const r=(window.Chapter00&&Chapter00.running&&window.Bar2)?await Bar2.start(order):await Barista.start(order);
+ // The new bar (bar2.js): all of Chapter 00, and whenever Abdullah orders. Everything else keeps barista.js.
+ const r=(window.Bar2&&(window.Chapter00&&Chapter00.running||order.customer===A))?await Bar2.start(order):await Barista.start(order);
  props.cup=true;props.drink=r.drink;tone(900,.15,.03,'triangle');await wait(250);
  if(!r.bar2&&Barista.cfg.detail)await detailCard(r);
  return r}
