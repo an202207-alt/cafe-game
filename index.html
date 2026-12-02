@@ -86,6 +86,7 @@ input[type=range]{accent-color:var(--acc);width:110px;cursor:pointer}
 <div class="tools"><p>نسخة تجريبية: في «الليلة الأولى» الذكرى نص، وفي «الفصل ٠٠» الذكرى تنلعب.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="vol">صوت الكلام <input type="range" id="vvol" min="0" max="100" aria-label="علو صوت الكلام"></label><label class="vol">الموسيقى <input type="range" id="mvol" min="0" max="100" aria-label="علو الموسيقى"></label><label class="vol">المؤثرات <input type="range" id="fxvol" min="0" max="100" aria-label="علو المؤثرات"></label><button id="vset" aria-expanded="false">ضبط الأصوات</button><button id="mus" aria-pressed="true">الموسيقى</button><button id="snd" aria-pressed="true">صوت المطر</button></div></div>
 <div class="vpanel" id="vpanel" hidden><h3>أصوات الشخصيات</h3><p>كل شخصية لها همهمة خاصة فيها. حرّك وجرّب بزر «اسمع». التعديلات تنحفظ في هالمتصفح بس.</p><div id="vrows"></div><div style="margin-top:10px"><button id="vreset">رجّع الأصوات الأصلية</button></div></div>
 </div>
+<script src="locomotion.js"></script>
 <script src="barista.js"></script>
 <script src="music.js"></script>
 <script src="msprites.js"></script>
@@ -123,13 +124,14 @@ let steam=[],t=0,flick=1,car=null,nextCar=200,doorGlow=0;
 // so a dialogue gesture (like her hand on her cheek) can never carry into the walk.
 // Several customers can sit at once. `cust` is the main one (the original stages only use it; its person is WHO).
 // Extra customers come from mkActor({who:PEOPLE.g2,name:'الزبونة',seat:SEAT2}) and live in ACTORS.
-function mkActor(o){return Object.assign({on:false,x:1340,face:'neutral',a:0,walk:0,target:SEATX,seat:SEATX,leaving:false,state:'off',prev:null,fade:1,last:'neutral',who:null,name:'',blink:0,blinkT:120,nod:0,talk:false,lean:0},o||{})}
+function mkActor(o){return Object.assign({on:false,x:1340,v:0,dist:0,wy:0,face:'neutral',a:0,walk:0,target:SEATX,seat:SEATX,leaving:false,state:'off',prev:null,fade:1,last:'neutral',who:null,name:'',blink:0,blinkT:120,nod:0,talk:false,lean:0},o||{})}
 const cust=mkActor();
 const ACTORS=[cust];
 let FOCUS=cust; // who a face change in narration (no speaker name) applies to
 const P=a=>a.who||WHO;
 const actorFor=name=>ACTORS.find(a=>a.on&&name&&a.name===name)||FOCUS;
-const WALK_FACE='neutral',WALK_SPEED=5.2,STRIDE=26; // px per frame, px per step (bob cycle follows distance walked)
+const WALK_FACE='neutral'; // walking speed, start/stop, step length and bob: see locomotion.js (LOCO.cafe)
+const locoOf=c=>LOCO.cafe[P(c)===PEOPLE.g2?'g2':P(c)===PEOPLE.abd?'abd':'default']||LOCO.cafe.default;
 const props={cup:false,badge:false,brewing:false};
 // ── developer debug overlay (F3). Off by default; shared with barista.js through window.CAFE_DEBUG.
 const DBG=window.CAFE_DEBUG={on:false,fps:0,ft:0,mx:0,my:0,gx:0,gy:0,cust:null};
@@ -234,8 +236,8 @@ function glow(x,y,r,col,a){if(a<=0)return;const g=X.createRadialGradient(x,y,0,x
 function px(x,y,rows,pal,s){rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch!=='.'){X.fillStyle=pal[ch];X.fillRect(x+i*s,y+j*s,s,s)}}))}
 const CUP=["..wwwwww...","..wcccw.hh.",".wwwwwwww.h","..wwwwww.hh","...wwww....","sssssssss.."];
 const BADGE=["kkkkkkkkk","kbbbbbbbk","kwwwwwwwk","kwppwlllk","kwppwwwwk","kwwwwlllk","kkkkkkkkk"];
-function step(){
- t++;
+function step(dt=16.7){
+ t++;const sec=Math.min(dt/1000,LOCO.maxDt);
  for(const d of drops){d.y+=d.v;d.x+=d.v*.12;const w=d.w;if(d.y*S>w.y+w.h){d.y=w.y/S-rnd(0,8);d.x=rnd(w.x,w.x+w.w)/S}}
  const srcs=[{x:690,y:572,r:props.brewing?.6:.05}];if(props.cup)srcs.push({x:480,y:600,r:.3});
  for(const s of srcs)if(Math.random()<s.r)steam.push({x:s.x/S+rnd(-1.2,1.2),y:s.y/S,vx:rnd(-.04,.04),vy:rnd(-.3,-.18),age:0,life:rnd(80,130),r:rnd(1,2.2),ph:rnd(0,6)});
@@ -243,8 +245,14 @@ function step(){
  if(--nextCar<=0&&!car){car={x:-60,dir:Math.random()<.5?1:-1,sp:rnd(3.2,4.6)};if(car.dir<0)car.x=WIN[0].w+60;nextCar=rnd(420,900)|0}
  if(car){car.x+=car.sp*car.dir;if(car.x<-80||car.x>WIN[0].w+80)car=null}
  if(Math.random()<.004)flick=.15;flick+=(1-flick)*.08;doorGlow*=.97;
- for(const c of ACTORS)if(c.on){const dx=c.target-c.x;if((c.state==='enter'||c.state==='exit')&&Math.abs(dx)>1){const st=Math.min(Math.abs(dx),WALK_SPEED);c.x+=Math.sign(dx)*st;c.walk+=st/STRIDE*Math.PI}else if(c.state==='enter'||c.state==='exit'){c.x=c.target;c.walk=0;if(c.state==='exit'){c.on=false;c.leaving=false;c.state='off'}else{c.state='idle';c.face='neutral'}}
-  c.a=Math.min(1,c.a+.04);c.fade=Math.min(1,c.fade+.12);
+ for(const c of ACTORS)if(c.on){
+  // walking: soft start, a stop that lands exactly on the seat (LOCO.move); leaving keeps a steady pace out of the door
+  if(c.state==='enter'||c.state==='exit'){const L=locoOf(c),cfg=c.state==='exit'?Object.assign({},L,{decel:1e5}):L;
+   if(LOCO.move(c,sec,cfg)){c.v=0;if(c.state==='exit'){c.on=false;c.leaving=false;c.state='off'}else{c.state='idle';c.face='neutral'}}
+   c.walk=c.dist/L.stepLen*Math.PI}
+  // standing height while walking, sitting height at the bar: eased both ways (no snapping)
+  c.wy+=((moving(c)?14:0)-c.wy)*Math.min(1,sec*5);
+  c.a=Math.min(1,c.a+sec*2.2);c.fade=Math.min(1,c.fade+sec*7);
   // blinking: only while sitting still; now and then a double blink
   if(c.blink>0)c.blink--;else if(c.state==='idle'&&--c.blinkT<=0){c.blink=7;c.blinkT=Math.random()<.18?14:rnd(150,380)|0}
   c.nod*=.93;
@@ -256,24 +264,27 @@ const shownFace=(c=cust)=>moving(c)?WALK_FACE:c.face;
 // change the shown pose with a short cross-fade (no snapping between poses)
 const faceOf=(p,f)=>p.face[f]?f:p.face[(p.alias||{})[f]]?p.alias[f]:'neutral';
 function custBox(c,face){const p=P(c),SC=p.sc;face=faceOf(p,face);const img=p.face[face];const walking=moving(c);
- const bob=walking?Math.abs(Math.sin(c.walk))*-6:Math.sin(t*.025+c.seat)*1.2+(c.talk?Math.sin(t*.16)*.8:0)+Math.sin(Math.min(1,c.nod)*Math.PI)*4;
- return{img,blinkImg:p.blink&&p.blink[face],x:Math.round(c.x+c.lean-(typeof p.cx==='number'?p.cx:p.cx[face])*SC),y:Math.round(COUNTER-p.line*SC+bob+(walking?14:0)),w:Math.round(img.width*SC),h:Math.round(img.height*SC)}}
+ // walking: a small, smooth rise and fall each step (weight moving from foot to foot), never a hop
+ const L=locoOf(c),gait=walking?-L.bob*(1-Math.cos(2*c.walk))/2*Math.min(1,Math.abs(c.v)/(L.speed*.6)):0;
+ const bob=walking?gait:Math.sin(t*.025+c.seat)*1.2+(c.talk?Math.sin(t*.16)*.8:0)+Math.sin(Math.min(1,c.nod)*Math.PI)*4;
+ return{img,blinkImg:p.blink&&p.blink[face],x:Math.round(c.x+c.lean-(typeof p.cx==='number'?p.cx:p.cx[face])*SC),y:Math.round(COUNTER-p.line*SC+bob+c.wy),w:Math.round(img.width*SC),h:Math.round(img.height*SC)}}
 function drawCust(c){
  const f=shownFace(c);if(f!==c.last){c.prev=c.last;c.fade=0;c.last=f}
  const b=custBox(c,f);if(!b.img.complete)return;
- const base=c.a*(c.state==='exit'&&Math.abs(c.target-c.x)<120?Math.abs(c.target-c.x)/120:1);
+ const base=c.a*(c.state==='exit'?Math.max(0,Math.min(1,(1420-c.x)/110)):1);
  X.globalAlpha=base;X.fillStyle='rgba(0,0,0,.25)';X.beginPath();X.ellipse(c.x+8,COUNTER-6,120,12,0,0,7);X.fill();
  if(c.prev&&c.fade<1){const p=custBox(c,c.prev);X.globalAlpha=base*(1-c.fade);X.drawImage(p.img,p.x,p.y,p.w,p.h)}
  const img=c.blink>0&&c.fade>=1&&!moving(c)&&b.blinkImg&&b.blinkImg.complete&&b.blinkImg.naturalWidth?b.blinkImg:b.img;
  X.globalAlpha=base*(c.prev&&c.fade<1?c.fade:1);X.drawImage(img,b.x,b.y,b.w,b.h);X.globalAlpha=1;
  c.box=b;if(DBG.on&&c===cust)DBG.cust=b}
 // enter / exit helpers used by every scene. With no customer given they move the main one (cust).
-async function custEnter(c=cust){c.on=true;c.x=1340;c.a=0;c.target=c.seat;c.face='neutral';c.last='neutral';c.prev=null;c.fade=1;c.leaving=false;c.talk=false;c.lean=0;c.blinkT=rnd(90,200)|0;c.state='enter';
+async function custEnter(c=cust){c.on=true;c.x=1340;c.v=0;c.dist=0;c.wy=14;c.a=0;c.target=c.seat;c.face='neutral';c.last='neutral';c.prev=null;c.fade=1;c.leaving=false;c.talk=false;c.lean=0;c.blinkT=rnd(90,200)|0;c.state='enter';
  while(c.state==='enter')await wait(50)}
-async function custExit(c=cust){c.face='neutral';c.talk=false;c.state='settle';await wait(320); // drop the dialogue gesture, stand neutral, then walk
- c.leaving=true;c.target=1360;c.state='exit';while(c.state==='exit')await wait(50)}
+async function custExit(c=cust){c.face='neutral';c.talk=false;c.nod=0;c.state='settle';await wait(locoOf(c).settle); // drop the dialogue gesture, settle into the neutral pose
+ while(c.fade<1||Math.abs(c.lean)>.5)await wait(30); // …fully, before the first step
+ c.leaving=true;c.v=0;c.dist=0;c.target=1430;c.state='exit';while(c.state==='exit')await wait(50)}
 // put a customer straight into their seat (used when a saved chapter is loaded mid-scene)
-function custSeat(c=cust,face='neutral'){c.on=true;c.x=c.target=c.seat;c.a=1;c.face=face;c.last=face;c.prev=null;c.fade=1;c.state='idle';c.leaving=false;c.talk=false;c.walk=0;c.lean=0}
+function custSeat(c=cust,face='neutral'){c.on=true;c.x=c.target=c.seat;c.v=0;c.dist=0;c.wy=0;c.a=1;c.face=face;c.last=face;c.prev=null;c.fade=1;c.state='idle';c.leaving=false;c.talk=false;c.walk=0;c.lean=0}
 function addActor(o){const c=mkActor(o);ACTORS.push(c);return c}
 // back to an empty café: only the main customer slot is kept
 function resetCafe(){ACTORS.length=1;Object.assign(cust,mkActor());FOCUS=cust;WHO=PEOPLE.abd;props.cup=props.badge=props.brewing=false;props.drink=null;props.cupX=478;memT=0;mem=0;dlg.hidden=true;ui.innerHTML='';vStop();musicLevel()}
@@ -303,7 +314,7 @@ function draw(){
 let mem=0,memT=0;
 let lastT=performance.now(),fpsAcc=0,fpsN=0;
 function loop(){const now=performance.now(),dt=now-lastT;lastT=now;fpsAcc+=dt;fpsN++;if(fpsAcc>500){DBG.fps=Math.round(1000*fpsN/fpsAcc);DBG.ft=(fpsAcc/fpsN).toFixed(1);fpsAcc=0;fpsN=0}
- if(DBG.on)dbgDraw();step();if(memT)mem+=(memT>0?1:-1)*.03,mem=Math.max(0,Math.min(1,mem));draw();requestAnimationFrame(loop)}
+ if(DBG.on)dbgDraw();step(dt);if(memT)mem+=(memT>0?1:-1)*.03,mem=Math.max(0,Math.min(1,mem));draw();requestAnimationFrame(loop)}
 
 // story
 const st={trust:1,choice:null,badge:null};

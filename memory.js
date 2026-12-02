@@ -57,37 +57,52 @@ function onPointer(e){if(!canAct())return;const p=grid(e),o=hitObj(p.x,p.y);
  if(S.pose==='crouch')return;S.pending=null;S.target=clamp(p.x,def.minX,def.maxX)}
 function nearest(){let best=null,bd=1e9;for(const o of def.objects){if(!active(o))continue;const d=Math.abs(S.x-(o.x+o.w/2));if(d<=(o.reach||16)&&d<bd){bd=d;best=o}}return best}
 function useNear(){if(!canAct())return;const o=nearest();if(o)use(o)}
-async function use(o){if(!S.ctrl)return;S.pending=null;S.target=null;S.ctrl=false;tip.hidden=true;S.vx=0;S.pulse={id:o.id,t:0};sfx.touch();
+async function use(o){if(!S.ctrl)return;S.pending=null;S.target=null;S.ctrl=false;tip.hidden=true;S.v=0;S.pulse={id:o.id,t:0};sfx.touch();
  const cx=o.x+o.w/2;if(Math.abs(cx-S.x)>2)S.dir=cx>S.x?1:-1;
  if(S.pose==='stand'&&o.reachPose!==false)S.pose='reach';
  try{if(o.use)await o.use(M,o)}finally{if(S.pose==='reach')S.pose='stand';o.count=(o.count||0)+1;if(o.once!==false&&!o.repeat)o.done=true;(S.waiters[o.id]||[]).forEach(f=>f(o));delete S.waiters[o.id];if(!S.locked)S.ctrl=true}}
 function crouch(){if(!canAct())return;if(def.onDown)def.onDown(M)}
 function standUp(){S.pose='stand';S.y=def.floor}
 
+// movement uses real time (same pace at any frame rate) and the shared walking settings in locomotion.js
+const LC=()=>LOCO.mem[def.loco]||LOCO.mem.abd;
+const ease=(k,dt)=>1-Math.pow(1-k,dt*60);   // a per-frame smoothing factor turned into a per-second one
+let lastNow=0;
 function tick(){if(!running)return;raf=requestAnimationFrame(tick);S.t++;
+ const now=performance.now(),dt=Math.min(LOCO.maxDt,lastNow?(now-lastNow)/1000:1/60);lastNow=now;S.time+=dt;
  const busy=host.busy;if(wasBusy&&!busy)lastBusy=performance.now();wasBusy=busy;
- let want=0;
+ const c=LC();let want=0;
  if(S.ctrl&&!busy&&S.pose!=='crouch'&&S.pose!=='phone'&&S.pose!=='fear'){
   if(keys.ArrowLeft||keys.KeyA)want=-1;else if(keys.ArrowRight||keys.KeyD)want=1;
   if(want){S.target=null;S.pending=null}}
- if(S.auto!=null){const d=S.auto-S.x;if(Math.abs(d)<.8&&Math.abs(S.vx)<.3){S.x=S.auto;S.auto=null;S.vx=0}else want=Math.sign(d)*Math.min(1,Math.abs(d)/6+.25)}
- else if(!want&&S.target!=null&&S.ctrl&&!busy){const d=S.target-S.x;if(Math.abs(d)<1&&Math.abs(S.vx)<.35){S.x=S.target;S.target=null;S.vx=0;if(S.pending){const o=S.pending;S.pending=null;if(active(o))use(o)}}else want=Math.sign(d)*Math.min(1,Math.abs(d)/8+.2)}
- // ease in / ease out
- const top=(def.speed||.9)*(S.slow||1);S.vx=lerp(S.vx,want*top,want?.16:.24);if(Math.abs(S.vx)<.02)S.vx=0;
- if(S.vx){const nx=clamp(S.x+S.vx,def.minX,def.maxX);if(nx===S.x)S.vx=0;S.x=nx;if(want)S.dir=Math.sign(S.vx);const st=Math.floor(S.dist/6);S.dist+=Math.abs(S.vx);
-  if(Math.floor(S.dist/6)!==st&&Math.floor(S.dist/6)%2===0&&def.step)def.step(M)}
- S.moving=Math.abs(S.vx)>.08;
- // camera eases toward its target
- S.cam.x=lerp(S.cam.x,S.camT.x,S.camT.k);S.cam.y=lerp(S.cam.y,S.camT.y,S.camT.k);S.cam.z=lerp(S.cam.z,S.camT.z,S.camT.k);
- S.barsA=lerp(S.barsA,S.bars?1:0,.06);
+ // where we're heading: a scripted spot, a touched spot, or (keys) the wall ahead; on key release, the natural stopping point
+ let goal=null;
+ if(S.auto!=null)goal=S.auto;
+ else if(want)goal=want>0?def.maxX:def.minX;
+ else if(S.target!=null&&S.ctrl&&!busy)goal=S.target;
+ else if(Math.abs(S.v)>.5)goal=clamp(S.x+Math.sign(S.v)*S.v*S.v/(2*c.decel),def.minX,def.maxX);
+ const f0=LOCO.frame(S,c);
+ if(goal!=null){S.goalX=goal;const arrived=LOCO.move({get x(){return S.x},set x(v){S.x=v},get v(){return S.v},set v(v){S.v=v},get dist(){return S.dist},set dist(v){S.dist=v},target:clamp(goal,def.minX,def.maxX)},dt,c);
+  if(arrived){S.v=0;if(S.auto!=null&&Math.abs(S.auto-S.x)<.5)S.auto=null;
+   else if(S.target!=null&&!want){S.target=null;if(S.pending){const o=S.pending;S.pending=null;if(active(o))use(o)}}}}
+ else S.v=0;
+ // turn only once the step has slowed (no instant flip mid-stride)
+ if(Math.abs(S.v)>c.speed*.15)S.dir=Math.sign(S.v);else if(want&&Math.abs(S.v)<c.speed*.15)S.dir=want;
+ S.moving=Math.abs(S.v)>c.speed*.08;
+ // a footstep exactly when a foot lands
+ if(S.moving&&LOCO.stepNow(f0,LOCO.frame(S,c),c)&&def.step)def.step(M);
+ // camera and letterbox ease toward their targets
+ const k=ease(S.camT.k,dt);S.cam.x=lerp(S.cam.x,S.camT.x,k);S.cam.y=lerp(S.cam.y,S.camT.y,k);S.cam.z=lerp(S.cam.z,S.camT.z,k);
+ S.barsA=lerp(S.barsA,S.bars?1:0,ease(.06,dt));
  if(S.pulse){S.pulse.t++;if(S.pulse.t>24)S.pulse=null}
- if(def.update)def.update(S,M);
+ if(def.update)def.update(S,M,dt);
  draw();
  const o=S.ctrl&&!busy?nearest():null;
  if(o&&o.label){const r=cv.getBoundingClientRect(),fr=host.frame.getBoundingClientRect(),p=toScreen(o.x+o.w/2,o.y-4);tip.hidden=false;tip.innerHTML=`${typeof o.label==='function'?o.label(S):o.label}<small>${matchMedia('(hover:none)').matches?'المس':'E'}</small>`;tip.style.left=(r.left-fr.left+p.x/GW*r.width)+'px';tip.style.top=(r.top-fr.top+p.y/GH*r.height)+'px'}else tip.hidden=true;
  cv.style.cursor=S.hover&&active(S.hover)&&S.ctrl?'pointer':'default'}
 
-function frameName(){if(S.pose!=='stand')return S.pose;if(S.moving)return'walk'+(Math.floor(S.dist/6)%4);return'idle'+(Math.floor(S.t/48)%2)}
+// walking frames follow the distance walked (feet don't slide); standing breathes slowly
+function frameName(){if(S.pose!=='stand')return S.pose;if(S.moving)return'walk'+LOCO.frame(S,LC());return'idle'+(Math.floor(S.time/1.4)%2)}
 function draw(){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,GW,GH);
  const c=camT();g.setTransform(c.z,0,0,c.z,c.ox,c.oy);
  def.draw(g,S,M);
@@ -152,7 +167,7 @@ function mkM(){return{
  set(k,v){S[k]=v},
  used:id=>new Promise(r=>{(S.waiters[id]=S.waiters[id]||[]).push(r)}),
  until:fn=>new Promise(r=>{const c=()=>{if(!running||fn())r();else setTimeout(c,60)};c()}),
- walkTo:x=>new Promise(r=>{S.auto=x;const c=()=>{if(S.auto==null||!running)r();else setTimeout(c,40)};c()}),
+ walkTo:x=>new Promise(r=>{S.auto=x;const c=()=>{if(S.auto==null||!running)r();else setTimeout(c,40)};c()}),   // resolves when he actually arrives
  flash(a=.7){S.flashA=a},
  music:(name,o)=>{if(window.Music)Music.cue(name,o)},
  // camera: look at (x,y) with zoom z; k = how fast it moves (.02 slow … .2 quick); cam() = back to the whole room
@@ -167,7 +182,8 @@ function mkM(){return{
 async function run(d){if(running)throw new Error('memory already running');host=window.CAFE;build();def=d;
  // fresh room state every time (restarting a memory never duplicates anything)
  for(const o of def.objects){o.done=false;o.count=0}
- S={t:0,x:def.spawn,y:def.floor,vx:0,dist:0,dir:def.spawnDir||1,moving:false,pose:'stand',ctrl:false,locked:true,target:null,pending:null,auto:null,waiters:{},loops:{},flashA:0,hover:null,
+ lastNow=0;
+ S={t:0,time:0,x:def.spawn,y:def.floor,v:0,dist:0,dir:def.spawnDir||1,moving:false,pose:'stand',ctrl:false,locked:true,target:null,pending:null,auto:null,waiters:{},loops:{},flashA:0,hover:null,
     cam:{x:GW/2,y:GH/2,z:1},camT:{x:GW/2,y:GH/2,z:1,k:.05},bars:false,barsA:0,pulse:null};
  Object.assign(S,def.state?JSON.parse(JSON.stringify(def.state)):{});
  M=mkM();running=true;lastBusy=0;wasBusy=false;
@@ -190,5 +206,5 @@ async function run(d){if(running)throw new Error('memory already running');host=
  return aborted?null:S}
 
 window.Memory={run,abort(){if(abortFn)abortFn()},get running(){return running},
- debug(){if(!running||!S)return[];return[`memory: ${def.id}  x=${S.x.toFixed(1)} y=${S.y} pose=${S.pose} control=${S.ctrl?'on':'off'}${S.locked?' (scripted)':''}  near=${(nearest()||{}).id||'—'}  cam=${S.cam.z.toFixed(2)}`,`memory state: ${Object.keys(S).filter(k=>!['t','x','y','vx','dist','dir','moving','pose','ctrl','locked','target','pending','auto','waiters','loops','flashA','hover','bus','hintT','cam','camT','bars','barsA','pulse','drops','rain'].includes(k)).map(k=>k+'='+JSON.stringify(S[k])).join(' ')}`]}};
+ debug(){if(!running||!S)return[];return[`memory: ${def.id}  x=${S.x.toFixed(1)} y=${S.y} v=${S.v.toFixed(1)} pose=${S.pose} frame=${frameName()} control=${S.ctrl?'on':'off'}${S.locked?' (scripted)':''}  near=${(nearest()||{}).id||'—'}  cam=${S.cam.z.toFixed(2)}`,`memory state: ${Object.keys(S).filter(k=>!['t','time','goalX','x','y','v','dist','dir','moving','pose','ctrl','locked','target','pending','auto','waiters','loops','flashA','hover','bus','hintT','cam','camT','bars','barsA','pulse','drops','rain'].includes(k)).map(k=>k+'='+JSON.stringify(S[k])).join(' ')}`]}};
 })();

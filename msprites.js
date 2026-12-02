@@ -24,7 +24,7 @@ window.MSPRITES={
 "N": "#c9ced8",
 "n": "#7c8290",
 "h": "#9a948c",
-"j": "#666058",
+"j": "#1c1e2a",
 "G": "#3a3a40",
 "l": "#b9c6d2",
 "C": "#4a3328",
@@ -38,7 +38,9 @@ window.MSPRITES={
 "J": "#272a38",
 "Z": "#b97c55",
 "z": "#93603f",
-"M": "#8a4646"
+"M": "#8a4646",
+"f": "#271d17",
+"d": "#151013"
 },
 "chars": {
 "abd": {
@@ -231,6 +233,70 @@ window.MSPRITES={
 "KTTK....",
 "KWRK....",
 "KRWK...."
+],
+"hw0": [
+".KuuuttttTTTTTTttK..",
+".KuuuttttuTTTTTttK..",
+".KuuuutttTTTTTtttK..",
+".KKKKKKKKKKKKKKKKK..",
+"..KffK......KFFFK...",
+"...................."
+],
+"hw1": [
+".KuuuttttTTTTTTttK..",
+".KuuuttttuTTTTTttK..",
+".KuuuutttTTTTTtttK..",
+".KKKKKKKKKKKKKKKKK..",
+"...KffK....KFFFK....",
+"...................."
+],
+"hw2": [
+"..KuuttttTTTTTTtK...",
+"..KuuttttuTTTTTtK...",
+"..KuuutttTTTTTttK...",
+"..KKKKKKKKKKKKKKK...",
+"......KfKFFFK.......",
+"...................."
+],
+"hw3": [
+"..KuuttttTTTTTTtK...",
+"..KuuttttuTTTTTtK...",
+"..KuuutttTTTTTttK...",
+"..KKKKKKKKKKKKKKK...",
+".....KFFFKKffK......",
+"...................."
+],
+"hw4": [
+".KuuuttttTTTTTTttK..",
+".KuuuttttuTTTTTttK..",
+".KuuuutttTTTTTtttK..",
+".KKKKKKKKKKKKKKKKK..",
+"..KFFFK....KfffK....",
+"...................."
+],
+"hw5": [
+".KuuuttttTTTTTTttK..",
+".KuuuttttuTTTTTttK..",
+".KuuuutttTTTTTtttK..",
+".KKKKKKKKKKKKKKKKK..",
+"...KFFFK..KfffK.....",
+"...................."
+],
+"hw6": [
+"..KuuttttTTTTTTtK...",
+"..KuuttttuTTTTTtK...",
+"..KuuutttTTTTTttK...",
+"..KKKKKKKKKKKKKKK...",
+"......KFFFKfK.......",
+"...................."
+],
+"hw7": [
+"..KuuttttTTTTTTtK...",
+"..KuuttttuTTTTTtK...",
+"..KuuutttTTTTTttK...",
+"..KKKKKKKKKKKKKKK...",
+"....KffK..KFFFK.....",
+"...................."
 ]
 },
 "frames": {
@@ -295,7 +361,7 @@ window.MSPRITES={
 16
 ],
 [
-"hem1",
+"hw0",
 0,
 36
 ]
@@ -304,7 +370,7 @@ window.MSPRITES={
 [
 "body",
 0,
-15
+16
 ],
 [
 "head",
@@ -313,11 +379,11 @@ window.MSPRITES={
 ],
 [
 "armN",
-11,
+12,
 17
 ],
 [
-"hem2",
+"hw1",
 0,
 36
 ]
@@ -335,11 +401,11 @@ window.MSPRITES={
 ],
 [
 "armN",
-10,
+11,
 16
 ],
 [
-"hem3",
+"hw2",
 0,
 36
 ]
@@ -353,15 +419,15 @@ window.MSPRITES={
 [
 "head",
 2,
-1
+0
 ],
 [
 "armN",
-11,
-17
+10,
+16
 ],
 [
-"hem2",
+"hw3",
 0,
 36
 ]
@@ -454,6 +520,94 @@ window.MSPRITES={
 "armPhone",
 12,
 23
+]
+],
+"walk4": [
+[
+"body",
+0,
+15
+],
+[
+"head",
+2,
+0
+],
+[
+"armN",
+10,
+16
+],
+[
+"hw4",
+0,
+36
+]
+],
+"walk5": [
+[
+"body",
+0,
+16
+],
+[
+"head",
+2,
+1
+],
+[
+"armN",
+10,
+17
+],
+[
+"hw5",
+0,
+36
+]
+],
+"walk6": [
+[
+"body",
+0,
+15
+],
+[
+"head",
+2,
+0
+],
+[
+"armN",
+11,
+16
+],
+[
+"hw6",
+0,
+36
+]
+],
+"walk7": [
+[
+"body",
+0,
+15
+],
+[
+"head",
+2,
+0
+],
+[
+"armN",
+12,
+16
+],
+[
+"hw7",
+0,
+36
 ]
 ]
 }
@@ -553,6 +707,70 @@ window.MSPRITES={
 ".KbK......",
 ".KBK......",
 "..K......."
+],
+"hw0": [
+"KuuutTTTTbTTTTTttK....",
+"KuuuttTTbbTTTTtttK....",
+"KuuuuttTTTTTTtbtK.....",
+"KKKKKKKKKKKKKKKKK.....",
+"...KfffK....KFFFFK....",
+"......................"
+],
+"hw1": [
+"KuuutTTTTbTTTTTttK....",
+"KuuuttTTbbTTTTtttK....",
+"KuuuuttTTTTTTtbtK.....",
+"KKKKKKKKKKKKKKKKK.....",
+"....KfffK..KFFFFK.....",
+"......................"
+],
+"hw2": [
+".KuutTTTTbTTTTTtK.....",
+".KuuttTTbbTTTTttK.....",
+".KuuuttTTTTTTtbK......",
+".KKKKKKKKKKKKKKK......",
+"......KfKFFFFK........",
+"......................"
+],
+"hw3": [
+".KuutTTTTbTTTTTtK.....",
+".KuuttTTbbTTTTttK.....",
+".KuuuttTTTTTTtbK......",
+".KKKKKKKKKKKKKKK......",
+"......KFFFFKffK.......",
+"......................"
+],
+"hw4": [
+"KuuutTTTTbTTTTTttK....",
+"KuuuttTTbbTTTTtttK....",
+"KuuuuttTTTTTTtbtK.....",
+"KKKKKKKKKKKKKKKKK.....",
+"...KFFFFK..KffffK.....",
+"......................"
+],
+"hw5": [
+"KuuutTTTTbTTTTTttK....",
+"KuuuttTTbbTTTTtttK....",
+"KuuuuttTTTTTTtbtK.....",
+"KKKKKKKKKKKKKKKKK.....",
+"....KFFFFKKffffK......",
+"......................"
+],
+"hw6": [
+".KuutTTTTbTTTTTtK.....",
+".KuuttTTbbTTTTttK.....",
+".KuuuttTTTTTTtbK......",
+".KKKKKKKKKKKKKKK......",
+"......KFFFFKfK........",
+"......................"
+],
+"hw7": [
+".KuutTTTTbTTTTTtK.....",
+".KuuttTTbbTTTTttK.....",
+".KuuuttTTTTTTtbK......",
+".KKKKKKKKKKKKKKK......",
+"....KfffK.KFFFFK......",
+"......................"
 ]
 },
 "frames": {
@@ -613,11 +831,11 @@ window.MSPRITES={
 ],
 [
 "armKnife",
-13,
+12,
 16
 ],
 [
-"hem1",
+"hw0",
 0,
 38
 ]
@@ -626,7 +844,7 @@ window.MSPRITES={
 [
 "body",
 0,
-15
+16
 ],
 [
 "head",
@@ -635,11 +853,11 @@ window.MSPRITES={
 ],
 [
 "armKnife",
-12,
+13,
 17
 ],
 [
-"hem2",
+"hw1",
 0,
 38
 ]
@@ -657,11 +875,11 @@ window.MSPRITES={
 ],
 [
 "armKnife",
-11,
+12,
 16
 ],
 [
-"hem3",
+"hw2",
 0,
 38
 ]
@@ -675,15 +893,103 @@ window.MSPRITES={
 [
 "head",
 2,
-2
+1
 ],
 [
 "armKnife",
 12,
+16
+],
+[
+"hw3",
+0,
+38
+]
+],
+"walk4": [
+[
+"body",
+0,
+15
+],
+[
+"head",
+2,
+1
+],
+[
+"armKnife",
+12,
+16
+],
+[
+"hw4",
+0,
+38
+]
+],
+"walk5": [
+[
+"body",
+0,
+16
+],
+[
+"head",
+2,
+2
+],
+[
+"armKnife",
+11,
 17
 ],
 [
-"hem2",
+"hw5",
+0,
+38
+]
+],
+"walk6": [
+[
+"body",
+0,
+15
+],
+[
+"head",
+2,
+1
+],
+[
+"armKnife",
+12,
+16
+],
+[
+"hw6",
+0,
+38
+]
+],
+"walk7": [
+[
+"body",
+0,
+15
+],
+[
+"head",
+2,
+1
+],
+[
+"armKnife",
+12,
+16
+],
+[
+"hw7",
 0,
 38
 ]
@@ -799,6 +1105,102 @@ window.MSPRITES={
 "............KJJK..",
 "...........KDDDK..",
 "................."
+],
+"gl0": [
+"....KjjJJJK.......",
+"....KjjjJJJK......",
+"...KjjjKJJJK......",
+"...KjjjKKJJJK.....",
+"...KjjjKKJJJK.....",
+"..KjjjK.KJJJK.....",
+"..KjjjK..KJJJK....",
+".KjjjK...KJJJK....",
+".KddddK..KDDDDK...",
+".................."
+],
+"gl1": [
+"....KjjJJJK.......",
+"....KjjJJJK.......",
+"...KjjjKJJJK......",
+"...KjjjKJJJK......",
+"...KjjjKJJJK......",
+"...KjjjKJJJK......",
+"..KjjjK.KJJJK.....",
+"..KjjjK.KJJJK.....",
+"..KddddKKDDDDK....",
+".................."
+],
+"gl2": [
+"....KjjJJJK.......",
+"....KjjJJJK.......",
+".....KjJJJK.......",
+".....KjJJJK.......",
+".....KjJJJK.......",
+".....KjJJJK.......",
+"....KjjJJJK.......",
+"....KjjJJJK.......",
+"....KdKDDDDK......",
+".................."
+],
+"gl3": [
+"....KjjJJJK.......",
+".....KjJJJK.......",
+".....KJJJK........",
+".....KJJJjK.......",
+".....KJJJjK.......",
+"....KJJJjjK.......",
+"....KJJJjjK.......",
+"...KJJJjjjK.......",
+"...KDDDDKddK......",
+".................."
+],
+"gl4": [
+"....KjjJJJK.......",
+".....KJJJK........",
+".....KJJJK........",
+"....KJJJjjK.......",
+"....KJJJjjK.......",
+"...KJJJKjjjK......",
+"...KJJJKjjjK......",
+"..KJJJK.KjjjK.....",
+"..KDDDDKKddddK....",
+".................."
+],
+"gl5": [
+"....KjjJJJK.......",
+".....KJJJK........",
+".....KJJJK........",
+"....KJJJjjK.......",
+"....KJJJjjK.......",
+"....KJJJjjK.......",
+"...KJJJKjjjK......",
+"...KJJJKjjjK......",
+"...KDDDDKdddK.....",
+".................."
+],
+"gl6": [
+"....KjjJJJK.......",
+"....KjjJJJK.......",
+"....KjjJJJK.......",
+"....KjjJJJK.......",
+"....KjjJJJK.......",
+"....KjjJJJK.......",
+"....KjJJJK........",
+"....KjJJJK........",
+"....KKDDDDK.......",
+".................."
+],
+"gl7": [
+"....KjjJJJK.......",
+"....KjjJJJK.......",
+"...KjjjKJJJK......",
+"...KjjjKJJJK......",
+"...KjjjKJJJK......",
+"...KjjjKJJJK......",
+"..KjjjKKJJJK......",
+"..KjjjKKJJJK......",
+"..KddddKDDDDK.....",
+".................."
 ]
 },
 "frames": {
@@ -848,7 +1250,7 @@ window.MSPRITES={
 ],
 "walk0": [
 [
-"legs1",
+"gl0",
 0,
 32
 ],
@@ -864,13 +1266,13 @@ window.MSPRITES={
 ],
 [
 "armN",
-11,
+10,
 21
 ]
 ],
 "walk1": [
 [
-"legs2",
+"gl1",
 0,
 32
 ],
@@ -892,7 +1294,7 @@ window.MSPRITES={
 ],
 "walk2": [
 [
-"legs1",
+"gl2",
 0,
 32
 ],
@@ -914,24 +1316,24 @@ window.MSPRITES={
 ],
 "walk3": [
 [
-"legs2",
+"gl3",
 0,
 32
 ],
 [
 "body",
 0,
-21
+20
 ],
 [
 "head",
 1,
-5
+4
 ],
 [
 "armN",
-10,
-22
+9,
+21
 ]
 ],
 "mirror": [
@@ -1003,6 +1405,94 @@ window.MSPRITES={
 "armN",
 10,
 24
+]
+],
+"walk4": [
+[
+"gl4",
+0,
+32
+],
+[
+"body",
+0,
+20
+],
+[
+"head",
+1,
+4
+],
+[
+"armN",
+10,
+21
+]
+],
+"walk5": [
+[
+"gl5",
+0,
+32
+],
+[
+"body",
+0,
+21
+],
+[
+"head",
+1,
+5
+],
+[
+"armN",
+10,
+22
+]
+],
+"walk6": [
+[
+"gl6",
+0,
+32
+],
+[
+"body",
+0,
+20
+],
+[
+"head",
+1,
+4
+],
+[
+"armN",
+11,
+21
+]
+],
+"walk7": [
+[
+"gl7",
+0,
+32
+],
+[
+"body",
+0,
+20
+],
+[
+"head",
+1,
+4
+],
+[
+"armN",
+11,
+21
 ]
 ]
 }

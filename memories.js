@@ -84,11 +84,11 @@ function officeBG(g,S){
 function abdDeskFront(g,S,alpha){g.globalAlpha=alpha;R(g,210,133,60,27,DESK.side);R(g,211,135,58,1,DESK.hi);R(g,212,158,4,2,DESK.leg);R(g,264,158,4,2,DESK.leg);
  for(const y of[137,145,153]){R(g,248,y,18,7,'#303748');R(g,248,y,18,1,'#3c4458');R(g,255,y+3,4,1,'#7a8298')}R(g,246,136,1,22,'#1e2330');R(g,214,137,30,1,'#252b39');g.globalAlpha=1}
 // the manager: a real person, never seen clearly before; blood drips from the knife as he moves
-function drawMgr(g,S){const m=S.mgr;if(!m)return;const f=m.moving?'walk'+(Math.floor(m.d/6)%4):'idle'+(Math.floor(S.t/30)%2);
- SPR.draw(g,'mgr',f,Math.round(m.x),Math.round(m.y),m.dir,{dy:m.breath?Math.round(Math.sin(S.t*.25)):0});
+function drawMgr(g,S){const m=S.mgr;if(!m)return;const f=m.moving?'walk'+LOCO.frame(m,LOCO.mem.mgr):'idle'+(Math.floor(S.time/1.1)%2);
+ SPR.draw(g,'mgr',f,Math.round(m.x),Math.round(m.y),m.dir,{dy:m.breath?Math.round(Math.sin(S.time*13)):0});
  if(S.drops)for(const d of S.drops)R(g,Math.round(d.x),Math.round(d.y),1,d.l||2,'#8a1014')}
 const OFFICE={
- id:'abd',floor:FLOOR,minX:90,maxX:328,spawn:240,spawnDir:-1,speed:.95,music:'mem_office',returnCue:'abd_after',rain:.025,
+ id:'abd',loco:'abd',floor:FLOOR,minX:90,maxX:328,spawn:240,spawnDir:-1,music:'mem_office',returnCue:'abd_after',rain:.025,
  state:{phase:'intro',typed:0,typedDone:false,printed:false,printing:false,screenOff:false,shadows:0,mgrDoor:0,officeLight:true,mgr:null,drops:[],trail:[],ringing:false,seen:{},rewinds:0,xray:0,shake:0},
  player(g,x,y,dir,f,pose,S){const sh=S.shake?Math.round((Math.random()-.5)*S.shake):0;SPR.draw(g,'abd',f,x,y,dir,{dx:sh});if(S.ringing&&S.t%24<14){glow(g,x+4,y-10,10,'150,200,255',.6);R(g,x+3,y-12,2,1,'#bfe6ff')}},
  ambience(M){M.amb.hum(58,.012);M.amb.noise('ac',260,.015);M.amb.every('clock',1000,()=>M.sfx.tick())},
@@ -97,13 +97,18 @@ const OFFICE={
  draw(g,S){officeBG(g,S);if(S.y>=FLOOR-2)abdDeskFront(g,S,1)},
  drawFront(g,S){if(S.y<FLOOR-2){S.playerFront=false;abdDeskFront(g,S,1-S.xray*.7)}drawMgr(g,S)},
  post(g,S){g.fillStyle='rgba(8,14,34,.22)';g.fillRect(0,0,344,192);const v=g.createRadialGradient(172,100,70,172,100,230);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,`rgba(0,0,0,${S.phase==='hide'?.68:.5})`);g.fillStyle=v;g.fillRect(0,0,344,192)},
- update(S,M){const m=S.mgr;
-  if(m&&m.to!=null){const d=m.to-m.x,dy=(m.toY!=null?m.toY:m.y)-m.y;if(Math.abs(d)<.5&&Math.abs(dy)<.5){m.x=m.to;if(m.toY!=null)m.y=m.toY;m.to=null;m.moving=false}
-   else{const sp=m.sp||.42;if(Math.abs(d)>=.5){m.x+=Math.sign(d)*Math.min(sp,Math.abs(d));m.dir=Math.sign(d)}if(Math.abs(dy)>=.5)m.y+=Math.sign(dy)*Math.min(sp*.6,Math.abs(dy));const st=Math.floor(m.d/6);m.d+=sp;m.moving=true;
-    if(Math.floor(m.d/6)!==st&&Math.floor(m.d/6)%2===0)M.sfx.hardStep(.05+.1*(1-Math.min(1,Math.abs(m.x-238)/190)))}}
+ update(S,M,dt){const m=S.mgr;
+  if(m&&m.to!=null){const base=LOCO.mem.mgr,c=Object.assign({},base,{speed:base.speed*(m.sp||1)});
+   if(m.sx==null){m.sx=m.x;m.sy=m.y}
+   const f0=LOCO.frame(m,c),arrived=LOCO.move(Object.assign(m,{target:m.to}),dt,c);
+   // going in or out of the doorway: his depth follows how far along he is
+   if(m.toY!=null){const k=m.to===m.sx?1:Math.max(0,Math.min(1,(m.x-m.sx)/(m.to-m.sx)));m.y=m.sy+(m.toY-m.sy)*k}
+   m.moving=Math.abs(m.v)>c.speed*.08;if(Math.abs(m.v)>c.speed*.15)m.dir=Math.sign(m.v);
+   if(m.moving&&LOCO.stepNow(f0,LOCO.frame(m,c),c))M.sfx.hardStep(.04+.08*(1-Math.min(1,Math.abs(m.x-238)/190)));
+   if(arrived){m.to=null;m.toY=null;m.sx=m.sy=null;m.moving=false;m.v=0}}
   // blood falls from the knife tip and stays on the carpet
-  if(m&&S.t%(m.moving?9:22)===0){const kx=m.x+m.dir*3,ky=m.y-31;S.drops.push({x:kx,y:ky,vy:.4,fy:m.y-1+Math.round(Math.random()*2)})}
-  for(const d of S.drops){d.vy+=.18;d.y+=d.vy;if(d.y>=d.fy){S.trail.push([Math.round(d.x)-(Math.random()<.4?1:0),d.fy,Math.random()<.3?2:1]);d.dead=1;if(Math.abs(d.x-S.x)<80)M.sfx.drip(.012)}}
+  if(m){m.dripT=(m.dripT||0)+dt;if(m.dripT>(m.moving?.15:.37)){m.dripT=0;S.drops.push({x:m.x+m.dir*3,y:m.y-31,vy:24,fy:m.y-1+Math.round(Math.random()*2)})}}
+  for(const d of S.drops){d.vy+=650*dt;d.y+=d.vy*dt;if(d.y>=d.fy){S.trail.push([Math.round(d.x)-(Math.random()<.4?1:0),d.fy,Math.random()<.3?2:1]);d.dead=1;if(Math.abs(d.x-S.x)<80)M.sfx.drip(.012)}}
   S.drops=S.drops.filter(d=>!d.dead);if(S.trail.length>220)S.trail.splice(0,S.trail.length-220)},
  objects:[
   {id:'pc',x:228,y:102,w:28,h:30,reach:20,label:'كمبيوترك',when:S=>S.phase==='work'&&!S.typedDone,async use(M){const S=M.S;S.dir=1;M.goal('اكتب التقرير: اضغط أي زر أو المس الشاشة');
@@ -161,21 +166,21 @@ async function manager(M){const S=M.S;
  M.sfx.handle();await M.wait(700);M.bars(true);M.cam(70,110,1.5,.035);
  M.sfx.door();for(let i=0;i<=20;i++){S.mgrDoor=i/20*.85;await M.wait(45)}
  M.music('mem_manager',{fade:1.2});M.amb.every('heart2',640,()=>M.sfx.heart(.13));
- S.mgr={x:62,y:142,dir:1,d:0,to:null,moving:false,breath:true};await M.wait(900);
+ S.mgr={x:62,y:142,dir:1,v:0,dist:0,to:null,moving:false,breath:true};await M.wait(900);
  // steps out into the room and stops
- S.mgr.to=84;S.mgr.toY=FLOOR;S.mgr.sp=.32;await M.until(()=>S.mgr.to==null);M.sfx.breath(.03);
+ S.mgr.to=84;S.mgr.toY=FLOOR;S.mgr.sp=.75;await M.until(()=>S.mgr.to==null);M.sfx.breath(.03);
  M.cam(92,140,2.3,.03);await M.wait(1500);
  // looks one way, then the other
  S.mgr.dir=-1;await M.wait(1300);S.mgr.dir=1;await M.wait(1100);S.mgr.dir=-1;await M.wait(600);S.mgr.dir=1;M.sfx.breath(.035);await M.wait(1200);
  // walks toward the desks, slowly; the camera stays with him
- M.cam(150,140,1.6,.02);S.mgr.to=196;S.mgr.sp=.36;
+ M.cam(150,140,1.6,.02);S.mgr.to=196;S.mgr.sp=1;
  await M.until(()=>S.mgr.x>150);M.cam(200,140,1.7,.02);await M.until(()=>S.mgr.to==null);await M.wait(900);
  // close on Abdullah behind the desk
  S.xray=1;S.pose='fear';S.shake=1.2;M.cut(240,140,2.6);await M.wait(2600);
  // back to the manager: he looks at the dark screen, then around once more
  S.xray=0;S.shake=.6;M.cut(206,138,2.2);S.mgr.dir=1;await M.wait(1500);S.mgr.dir=-1;await M.wait(1100);S.mgr.dir=1;await M.wait(800);
  // and goes back
- M.cam(150,130,1.3,.02);S.mgr.to=84;S.mgr.sp=.4;await M.until(()=>S.mgr.to==null);S.mgr.to=62;S.mgr.toY=142;await M.until(()=>S.mgr.to==null);S.mgr=null;
+ M.cam(150,130,1.3,.02);S.mgr.to=84;S.mgr.sp=1.15;await M.until(()=>S.mgr.to==null);S.mgr.to=62;S.mgr.toY=142;await M.until(()=>S.mgr.to==null);S.mgr=null;
  M.sfx.door();for(let i=17;i>=0;i--){S.mgrDoor=i/20;await M.wait(40)}M.sfx.latch();await M.wait(400);S.officeLight=false;M.sfx.click();
  M.cam();M.bars(false);S.shake=.4;S.pose='crouch';await M.wait(900)}
 
@@ -258,7 +263,7 @@ function mirror(g,S){R(g,326,58,16,104,'#5a4632');R(g,328,60,12,98,'#3b4560');co
  R(g,325,160,18,3,'#3a2826');
  if(S.x>284){const rx=Math.round(334+(334-S.x)*.25);g.save();g.beginPath();g.rect(328,60,12,98);g.clip();g.globalAlpha=.5;SPR.draw(g,'girl',S.pose==='mirror'?'mirror':'idle0',rx,150,-S.dir);g.restore();g.globalAlpha=1}}
 const ROOM={
- id:'girl',floor:RFLOOR,minX:40,maxX:318,spawn:200,spawnDir:-1,speed:.8,music:'g2_mem',returnCue:'g2_after',rain:.22,
+ id:'girl',loco:'girl',floor:RFLOOR,minX:40,maxX:318,spawn:200,spawnDir:-1,music:'g2_mem',returnCue:'g2_after',rain:.22,
  state:{phase:'room',seen:{},photoUp:false,phoneOn:true,triedDelete:false},
  // sitting = on the edge of the bed, legs hanging over its side
  player(g,x,y,dir,f,pose,S){const sitting=pose==='sit'||pose==='sitphone',yy=sitting?143:y;SPR.draw(g,'girl',f,x,yy,dir);if(pose==='sitphone')glow(g,x+dir*5,yy-24,12,'150,200,255',.35)},
