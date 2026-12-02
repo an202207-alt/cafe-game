@@ -49,17 +49,17 @@ const SEGS=[
   async run(){const res=await call(Memory.run(MEMORIES.abd));if(res)s.abd.memory={seen:Object.keys(res.seen||{}),rewinds:res.rewinds}}},
  {id:'abd2',t:'بعد الذكرى: المواساة',scene(){seatAbd('sad')},
   async run(){await call(C.abdConfession(s.abd))}},
- {id:'girlIn',t:'الزبونة تدخل وعبدالله موجود + البطاقة',scene(){seatAbd(['sad','sad','smile'][s.abd.choice??0]);C.props.badge=true},
+ {id:'girlIn',t:'الزبونة تدخل وعبدالله موجود + البطاقة',scene(){seatAbd(['crying','sad','bittersweet'][s.abd.choice??0]);C.props.badge=true},
   async run(){C.props.badge=true;
    C.door();await wait(400);await call(C.custEnter(girl));await wait(300);
    await say('','الباب ينفتح. بنت تدخل من المطر وتنفض شعرها، وتجلس على طرف البار.','nar');
    await say(N,'مساء الخير... للحين فاتحين؟','','neutral');
    const g=await choose('',[{t:'فاتحين. حياك الله.'},{t:'إي، تفضلي.'}]);s.girl.greet=g;
    await say(C.ME,['فاتحين. حياك الله.','إي، تفضلي.'][g],'me');
-   await say(N,'(تطالع عبدالله، وتوطّي صوتها) ...جيت في وقت غلط؟','','neutral','soft');
+   await say(N,'(تطالع عبدالله، وتوطّي صوتها) ...جيت في وقت غلط؟','','embarrassed','soft');
    await say(C.A,'لا، تفضلي... أنا أصلاً ماشي.','','neutral');
-   await say(N,'لا تقوم عشاني. المطر برا ما يرحم أحد.','','smile');
-   await say(C.A,'(يبتسم نص ابتسامة) ...صادقة.','','smile');
+   await say(N,'لا تقوم عشاني. المطر برا ما يرحم أحد.','','happy');
+   await say(C.A,'(يبتسم نص ابتسامة) ...صادقة.','','bittersweet');
    await say('','يسكت شوي، ويطالع البطاقة اللي قدامه.','nar','sad');
    girl.face='neutral';
    const b=await call(C.abdLeave(s.abd,{keepLine:'تخليها مكانها على الكاونتر.'}));
@@ -75,46 +75,46 @@ const SEGS=[
     await say(N,'نساها؟','','neutral');
     const c=await choose('',[{t:'ما أدري.'},{t:'(تسكت)'}]);s.girl.cardTalk=c;
     if(c===0)await say(C.ME,'ما أدري.','me');
-    await say(N,'(تطالع الباب شوي) ...مو كل شي الواحد يخليه وراه، يكون ناسيه.','','sad')}
+    await say(N,'(تطالع الباب شوي) ...مو كل شي الواحد يخليه وراه، يكون ناسيه.','','vulnerable')}
    else{
     await say('','الباب يتسكّر وراه. هي للحين تطالع الباب.','nar');
     await say(N,'لما رجّعت له الشي اللي نساه... شفت وجهه؟','','sad');
     const c=await choose('',[{t:'شفته.'},{t:'(تسكت)'}]);s.girl.cardTalk=c;
     if(c===0)await say(C.ME,'شفته.','me');
-    await say(N,'كأنه كان يبي ينساه.','','sad');
-    await say(N,'(تنتبه لنفسها وتضحك) آسفة... ما لي دخل.','','smile')}
+    await say(N,'كأنه كان يبي ينساه.','','vulnerable');
+    await say(N,'(تنتبه لنفسها وتضحك) آسفة... ما لي دخل.','','embarrassed')}
    await say(C.ME,'وش أسوي لك؟','me');
    await say(N,'شي حار... ومو حلو. وبدون حليب.','','neutral');
    const r=await call(C.brew({customer:N,label:'شي حار، مو حلو، بدون حليب',accept:['americano','v60','espresso','tea'],suggest:'americano',sugar:'none',note:'«شي حار... ومو حلو. وبدون حليب.»',tolerance:1}));
    s.girl.drink=r.reaction;s.girl.match=r.orderMatch;s.girl.snap=snap(r.drink);
-   if(!r.orderMatch||(r.mismatches&&r.mismatches.length&&r.reaction!=='satisfied'&&r.reaction!=='delighted'))await say(N,'(تشرب رشفة وتبتسم غصب) ...مو اللي قلته، بس مشكور.','','neutral');
-   else if(r.reaction==='delighted'||r.reaction==='satisfied')await say(N,'(تشرب وتغمّض عيونها شوي) ...هذا اللي كنت محتاجته.','','smile');
+   if(!r.orderMatch||(r.mismatches&&r.mismatches.length&&r.reaction!=='satisfied'&&r.reaction!=='delighted'))await say(N,'(تشرب رشفة وتبتسم غصب) ...مو اللي قلته، بس مشكور.','','sarcastic');
+   else if(r.reaction==='delighted'||r.reaction==='satisfied')await say(N,'(تشرب وتغمّض عيونها شوي) ...هذا اللي كنت محتاجته.','','happy');
    else await say(N,'(تشرب رشفة) ...حلو، مشكور.','',C.REACT_FACE[r.reaction])}},
  {id:'girlStory',t:'الزبونة تبدأ قصتها',scene(){seatGirl('neutral',true);C.props.badge=s.card==='counter'},
   async run(){
-   await say(N,'تدري؟ أمر من قدام المقهى ذا كل يوم، أول مرة أدخله.','','smile');
+   await say(N,'تدري؟ أمر من قدام المقهى ذا كل يوم، أول مرة أدخله.','','flirty');
    await say('','تطالع جوالها شوي... وتقلبه على وجهه.','nar','neutral');
    await say(N,'فيه محادثة في جوالي... صار لي سنة أقول بمسحها.','','sad');
    const c=await choose('',[{t:'محادثة مع مين؟'},{t:'(تسكت وتخليها تكمل)'}]);s.girl.asked=c;
    if(c===0)await say(C.ME,'محادثة مع مين؟','me');
-   await say(N,'مع واحد كان... كل شي تقريباً.','','sad');
+   await say(N,'مع واحد كان... كل شي تقريباً.','','vulnerable');
    await say(N,'خلصنا من زمان. والله خلصنا. بس كل ليلة أفتحها وأقرا نفس الرسايل.','','sad');
-   await say(N,'(تضحك ضحكة صغيرة) كأني أبي أتأكد إنها صارت.','','neutral','soft');
-   await say('','تمسك الجوال بيدينها... وتسرح.','nar','sad')}},
+   await say(N,'(تضحك ضحكة صغيرة) كأني أبي أتأكد إنها صارت.','','sarcastic','soft');
+   await say('','تمسك الجوال بيدينها... وتسرح.','nar','vulnerable')}},
  {id:'girlMem',t:'ذكرى الزبونة (تنلعب)',scene(){seatGirl('sad',true);C.props.badge=s.card==='counter'},
   async run(){const res=await call(Memory.run(MEMORIES.girl));if(res)s.girl.memory={seen:Object.keys(res.seen||{}),triedDelete:!!res.triedDelete,chat:res.chat||null}}},
  {id:'girlChoice',t:'مواساة الزبونة وطلعتها',scene(){seatGirl('sad',true);C.props.badge=s.card==='counter'},
   async run(){
    await say(N,'أمس كنت بمسحها. وصل إصبعي على الزر... وقفلت الجوال.','','sad');
-   if(s.card==='counter')await say(N,'(تطالع البطاقة) هو خلّى بطاقته ومشى... وأنا ما قدرت أخلّي محادثة.','','sad');
-   else await say(N,'الرجال اللي كان هنا... أخذ شيه وكأنه شايل جبل. يمكن فيه أشياء نشيلها غصب عنا.','','sad');
+   if(s.card==='counter')await say(N,'(تطالع البطاقة) هو خلّى بطاقته ومشى... وأنا ما قدرت أخلّي محادثة.','','vulnerable');
+   else await say(N,'الرجال اللي كان هنا... أخذ شيه وكأنه شايل جبل. يمكن فيه أشياء نشيلها غصب عنا.','','vulnerable');
    const opts=['امسحيها. تستاهلين تبدين من جديد.','خليها. اللي صار صار، وما يمنعك تكملين.','القرار قرارك. أنتِ أدرى وش يريحك.'];
    const c=await choose('',opts.map(t=>({t})));s.girl.choice=c;
    await say(C.ME,opts[c],'me');
-   if(c===0){await say(N,'(تطالع الجوال طويل) ...يمكن.','','sad');await say(N,'يمكن أكون جاهزة. بس مو الليلة.','','neutral');await say(N,'(تبتسم) بس شكراً إنك قلتها بصوت عالي.','','smile')}
-   else if(c===1){await say(N,'(ترفع عيونها) ...أول مرة أحد يقول لي مو لازم أمسح شي عشان أكمل.','','neutral');await say(N,'(تسند خدها على يدها وتبتسم) يمكن كنت أحتاج أسمعها.','','smile')}
-   else{await say(N,'(تهز راسها) ...إي.','','neutral');await say(N,'بس تدري؟ كنت أبي أحد يقرر عني.','','sad');await say(N,'(تبتسم نص ابتسامة) وحلو إنك ما سويتها.','','smile')}
-   await say(N,'تصبح على خير.','',c===1?'smile':'neutral');
+   if(c===0){await say(N,'(تطالع الجوال طويل) ...يمكن.','','vulnerable');await say(N,'يمكن أكون جاهزة. بس مو الليلة.','','neutral');await say(N,'(تبتسم) بس شكراً إنك قلتها بصوت عالي.','','happy')}
+   else if(c===1){await say(N,'(ترفع عيونها) ...أول مرة أحد يقول لي مو لازم أمسح شي عشان أكمل.','','vulnerable');await say(N,'(تسند خدها على يدها وتبتسم) يمكن كنت أحتاج أسمعها.','','flirty')}
+   else{await say(N,'(تهز راسها) ...إي.','','neutral');await say(N,'بس تدري؟ كنت أبي أحد يقرر عني.','','sad');await say(N,'(تبتسم نص ابتسامة) وحلو إنك ما سويتها.','','happy')}
+   await say(N,'تصبح على خير.','',c===1?'flirty':'neutral');
    C.hideDialogue();await call(C.custExit(girl));C.door();C.props.cup=false;C.props.drink=null;
    await say('','تطلع للمطر، وتمشي بدون ما تفتح مظلتها.','nar')}},
  {id:'close',t:'آخر الليلة: المقهى يسكّر',scene(){C.props.badge=s.card==='counter'},
@@ -131,15 +131,15 @@ const SEGS=[
    C.hideDialogue();await wait(500);C.door();await wait(400);await call(C.custEnter());await wait(300);
    await say('',C.ABD_ENDS[s.abd.choice??0],'nar');
    if(s.card==='counter'){
-    await say('','يطالع البطاقة... وتطالعه.','nar','neutral');
+    await say('','يطالع البطاقة... وتطالعه.','nar','thinking');
     const c=await choose('',[{t:'تبيها؟'},{t:'(تخليها مكانها وتسكت)'}]);
-    if(c===0){await say(C.ME,'تبيها؟','me');await say(C.A,'...خلها. مكانها هنا أحسن.','','neutral')}
-    else await say(C.A,'(يمد يده لها... ويرجّعها) ...للحين هنا.','','sad')}
+    if(c===0){await say(C.ME,'تبيها؟','me');await say(C.A,'...خلها. مكانها هنا أحسن.','','bittersweet')}
+    else await say(C.A,'(يمد يده لها... ويرجّعها) ...للحين هنا.','','regretful')}
    else{await say('','يحط يده على جيبه، كأنه يتأكد إنها للحين معه.','nar','neutral');await say(C.A,'ما طلّعتها من جيبي من ذيك الليلة.','','sad')}
-   await say(C.A,'البنت اللي كانت هنا ذيك الليلة... رجعت؟','','neutral');
+   await say(C.A,'البنت اللي كانت هنا ذيك الليلة... رجعت؟','','thinking');
    const gc=s.girl.choice??2;
    await say(C.ME,['مرت أمس. قالت إنها للحين ما مسحت شي... بس قربت.','مرت. ما مسحت شي، بس شكلها أخف.','لا، ما رجعت للحين.'][gc],'me');
-   await say(C.A,gc<2?'(يبتسم) زين.':'...يمكن ترجع.','',gc<2?'smile':'neutral');
+   await say(C.A,gc<2?'(يبتسم) زين.':'...يمكن ترجع.','',gc<2?'happy':'bittersweet');
    await say(C.A,'تصبح على خير.','','neutral');
    C.hideDialogue();await call(C.custExit());C.door();await wait(900)}},
  {id:'end',t:'نهاية الفصل (ملخص)',scene(){},
@@ -163,14 +163,26 @@ function menu(){C=window.CAFE;if(window.Barista&&Barista.active())return;stop();
  const at=sv&&SEGS.find(g=>g.id===sv.seg);
  el.innerHTML=`<div><h2>الفصل ٠٠: تجربة متكاملة</h2><p>ليلة كاملة فيها كل شي مع بعض: عبدالله والزبونة، المشروبات، والذكريات اللي تنلعب. تجريبي، مو من القصة الرسمية.</p>
  <div style="${row}">${btn('c0new','ابدأ من جديد')}${at?btn('c0load','كمّل من: '+at.t):''}</div>
- <div style="${row}">${btn('c0jump','انتقل لحدث (للمطوّر)',1)}${btn('c0reset','امسح تقدّم الفصل',1)}${btn('c0back','رجوع للقائمة',1)}</div></div>`;el.hidden=false;
+ <div style="${row}">${btn('c0jump','انتقل لحدث (للمطوّر)',1)}${btn('c0gal','معرض التعابير',1)}${btn('c0reset','امسح تقدّم الفصل',1)}${btn('c0back','رجوع للقائمة',1)}</div></div>`;el.hidden=false;
  const on=(id,f)=>{const b=document.getElementById(id);if(b)b.addEventListener('click',f)};
  on('c0new',()=>{el.hidden=true;s=fresh();setup();runFrom(0,false)});
  on('c0load',()=>{el.hidden=true;s=Object.assign(fresh(),sv.s);runFrom(segIndex(sv.seg),true)});
- on('c0jump',jumpMenu);
+ on('c0jump',jumpMenu);on('c0gal',gallery);
  on('c0reset',()=>{store.clear();menu()});
  on('c0back',()=>{C.resetCafe();C.menuCard()});
  document.getElementById('c0new').focus()}
+// expression gallery (dev): both at the bar, pick any expression; also walk her out and back in
+const AR_FACE={neutral:'عادي',sad:'حزين',bittersweet:'ابتسامة حزينة',happy:'مبسوط',angry:'معصّب',shocked:'مصدوم',regretful:'نادم',thinking:'يفكر',crying:'يبكي',
+ flirty:'تتغزّل (يدها على خدها)',laughing:'تضحك',annoyed:'متضايقة',embarrassed:'مستحية',sarcastic:'تتمسخر',vulnerable:'منكسرة'};
+async function gallery(){const my=++gen;MY=my;running=true;C.frame.scrollTop=0;card().hidden=true;setup();s=fresh();C.custSeat(C.cust);C.custSeat(girl);
+ const A=['neutral','sad','bittersweet','happy','angry','shocked','regretful','thinking','crying'],G=['neutral','sad','flirty','happy','laughing','angry','annoyed','embarrassed','sarcastic','shocked','crying','vulnerable'];
+ const ar=(f,fem)=>fem&&{sad:'حزينة',happy:'مبسوطة',angry:'معصّبة',shocked:'مصدومة',crying:'تبكي'}[f]||AR_FACE[f];
+ try{for(;;){const opts=[...A.map(f=>({t:'عبدالله: '+ar(f)})),...G.map(f=>({t:'الزبونة: '+ar(f,1)})),{t:'الزبونة تطلع وترجع'},{t:'رجوع'}];
+  const i=await choose('معرض التعابير',opts,true);
+  if(i<A.length)C.cust.face=A[i];else if(i<A.length+G.length)girl.face=G[i-A.length];
+  else if(i===A.length+G.length){C.hideDialogue();await call(C.custExit(girl));await wait(500);await call(C.custEnter(girl));girl.face='flirty'}
+  else break}}catch(e){if(e!==ABORT)throw e}
+ if(my===gen){running=false;menu()}}
 // jump straight to any event, with the earlier decisions set by hand
 function jumpMenu(){const el=card();const d=fresh();d.abd.choice=0;d.card='counter';d.girl.choice=0;
  const tg=(k,label,opts)=>`<label style="display:grid;gap:2px;font-size:14px;color:#b9a48d">${label}<select data-k="${k}" style="font:600 14px Tajawal,sans-serif;background:#2c1b10;color:#f6ecdf;border:1px solid #6b4426;border-radius:8px;min-height:36px">${opts.map((o,i)=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></label>`;

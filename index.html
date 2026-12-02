@@ -97,10 +97,16 @@ const W=1376,H=768,S=4,FW=W/S,FH=H/S;
 const F=document.createElement('canvas');F.width=FW;F.height=FH;const G=F.getContext('2d');
 const load=s=>{const i=new Image();i.src=s;return i};
 const BG=load('bar.jpg');
-// blink = the same picture with the eyes closed (shown for a moment every few seconds while sitting)
+// Each character: every expression is the same-size picture with the same anchor, so switching faces never moves them.
+// blink = the same expression with the eyes closed (shown for a moment every few seconds while sitting); expressions
+// whose eyes are already closed (laughing, crying, regretful) have none. cx = middle of the face, line = the row of
+// the picture where the counter top cuts it, sc = size. Both share one size: their faces were drawn at the same scale.
+const ABD_FACES=['neutral','sad','bittersweet','happy','angry','shocked','regretful','thinking','crying'],ABD_NOBLINK=['regretful'];
+const G2_FACES=['neutral','sad','flirty','happy','laughing','angry','annoyed','embarrassed','sarcastic','shocked','crying','vulnerable'],G2_NOBLINK=['laughing','crying'];
+const faceSet=(pre,list,skip,blink)=>Object.fromEntries(list.filter(f=>!blink||!skip.includes(f)).map(f=>[f,load(`${pre}_${f}${blink?'_blink':''}.png`)]));
 const PEOPLE={
- abd:{face:{neutral:load('abd_neutral.png'),sad:load('abd_sad.png'),smile:load('abd_smile.png')},blink:{neutral:load('abd_neutral_blink.png'),sad:load('abd_sad_blink.png'),smile:load('abd_smile_blink.png')},cx:{neutral:216,sad:215,smile:216},line:497,sc:.6},
- g2:{face:{neutral:load('g2_neutral.png'),sad:load('g2_sad.png'),smile:load('g2_smile.png')},blink:{neutral:load('g2_neutral_blink.png'),sad:load('g2_sad_blink.png'),smile:load('g2_smile_blink.png')},cx:{neutral:289,sad:295,smile:268},line:574,sc:.62}};
+ abd:{face:faceSet('abd',ABD_FACES,ABD_NOBLINK),blink:faceSet('abd',ABD_FACES,ABD_NOBLINK,1),cx:177,line:380,sc:.82,alias:{smile:'happy'}},
+ g2:{face:faceSet('g2',G2_FACES,G2_NOBLINK),blink:faceSet('g2',G2_FACES,G2_NOBLINK,1),cx:168,line:330,sc:.82,alias:{smile:'happy'}}};
 let WHO=PEOPLE.abd;
 const SEATX=460,SEAT2=930,COUNTER=596;
 const WIN=[{x:692,y:102,w:530,h:310},{x:1288,y:200,w:88,h:236}];
@@ -207,7 +213,8 @@ function vChar(ch){if(!VL||voiceVol<=0)return;
  if(!/[\p{L}\p{N}]/u.test(ch)||now<VL.next)return;
  VL.next=now+vBurst(VL.v,m)+rnd(.03,.11)*m.gap/VL.v.pace}
 // pick a mood: explicit, else from the face (smile = playful, sad = hesitant), else "..." or a whisper = hesitant
-function moodOf(text,face){if(face==='smile')return'light';if(face==='sad'||/\.\.\.|…|يهمس/.test(text))return'soft';return'calm'}
+const LIGHT_FACES=['smile','happy','laughing','flirty','bittersweet','sarcastic'],SOFT_FACES=['sad','crying','regretful','vulnerable','embarrassed'];
+function moodOf(text,face){if(LIGHT_FACES.includes(face))return'light';if(SOFT_FACES.includes(face)||/\.\.\.|…|يهمس/.test(text))return'soft';return'calm'}
 // typewriter with natural pauses at punctuation; mood changes the pace
 function pauseAfter(ch,nx,m){let p=0;if(ch==='.'&&nx==='.')p=90;else if(ch==='…')p=260;else if(/[.؟?!]/.test(ch))p=240;else if(/[،,:؛;]/.test(ch))p=130;return p*m.stop}
 function typer(text,mood,onStep,onDone){let i=0,id=0,live=true;const m=MOODS[mood]||MOODS.calm;
@@ -263,9 +270,10 @@ function step(){
 const moving=(c=cust)=>c.state==='enter'||c.state==='exit';
 const shownFace=(c=cust)=>moving(c)?WALK_FACE:c.face;
 // change the shown pose with a short cross-fade (no snapping between poses)
-function custBox(c,face){const p=P(c),SC=p.sc,img=p.face[face];const walking=moving(c);
+const faceOf=(p,f)=>p.face[f]?f:p.face[(p.alias||{})[f]]?p.alias[f]:'neutral';
+function custBox(c,face){const p=P(c),SC=p.sc;face=faceOf(p,face);const img=p.face[face];const walking=moving(c);
  const bob=walking?Math.abs(Math.sin(c.walk))*-6:Math.sin(t*.025+c.seat)*1.2+(c.talk?Math.sin(t*.16)*.8:0)+Math.sin(Math.min(1,c.nod)*Math.PI)*4;
- return{img,blinkImg:p.blink&&p.blink[face],x:Math.round(c.x+c.lean-p.cx[face]*SC),y:Math.round(COUNTER-p.line*SC+bob+(walking?14:0)),w:Math.round(img.width*SC),h:Math.round(img.height*SC)}}
+ return{img,blinkImg:p.blink&&p.blink[face],x:Math.round(c.x+c.lean-(typeof p.cx==='number'?p.cx:p.cx[face])*SC),y:Math.round(COUNTER-p.line*SC+bob+(walking?14:0)),w:Math.round(img.width*SC),h:Math.round(img.height*SC)}}
 function drawCust(c){
  const f=shownFace(c);if(f!==c.last){c.prev=c.last;c.fade=0;c.last=f}
  const b=custBox(c,f);if(!b.img.complete)return;
@@ -362,7 +370,7 @@ async function brew(order){dlg.hidden=true;ui.innerHTML='';props.cup=false;props
  return r}
 function detailCard(r){return new Promise(res=>{const card=$('card');card.innerHTML=`<div style="max-width:640px;text-align:start"><h2>${r.madeName}</h2>${Barista.feedbackHTML(r)}<button class="go" id="fbok">تمام</button></div>`;card.hidden=false;$('fbok').addEventListener('click',()=>{card.hidden=true;res()});$('fbok').focus()})}
 // face per reaction (the text lines stay authored in each story)
-const REACT_FACE={delighted:'smile',satisfied:'smile',neutral:'neutral',disappointed:'sad',unacceptable:'sad',wrong:'neutral'};
+const REACT_FACE={delighted:'happy',satisfied:'happy',neutral:'neutral',disappointed:'sad',unacceptable:'sad',wrong:'neutral'};
 
 async function memory(){dlg.hidden=true;memT=1;musicLevel(true);await wait(1200);
  const card=$('card');card.innerHTML='<div><h2>ذكرى عبدالله</h2><p>قبل ٨ سنين. الشركة فاضية، والساعة ١١ بالليل.</p><p style="color:#9b8a78;font-size:.85em">هنا بتلعب الذكرى بنفسك: تختبي بين المكاتب وما تنشاف.</p></div>';card.hidden=false;await wait(2600);card.hidden=true;
@@ -393,36 +401,36 @@ async function abdOpening(st){
  let c=await choose('',[{t:'وعليكم السلام، حياك الله.'},{t:'هلا... ترانا قربنا نسكّر، بس تفضل.'}]);
  if(c===0)st.trust++;
  await say(ME,c===0?'وعليكم السلام، حياك الله.':'هلا... ترانا قربنا نسكّر، بس تفضل.','me');
- await say(A,c===0?'الله يحييك.':'ما أطوّل، وعد.', '', c===0?'smile':'neutral');
- await say(A,'فلات وايت... لا، خلها دبل.','','neutral');
+ await say(A,c===0?'الله يحييك.':'ما أطوّل، وعد.', '', c===0?'bittersweet':'neutral');
+ await say(A,'فلات وايت... لا، خلها دبل.','','thinking');
  const r=await brew({customer:A,recipe:'flatwhite',shots:2,milk:'milk_whole',note:'«فلات وايت... لا، خلها دبل.»'});
  if(r.orderMatch){st.trust++;
-  if(r.reaction==='delighted'||r.reaction==='satisfied')await say(A,'الله يعطيك العافية... بالضبط اللي أبيه.','','smile');
+  if(r.reaction==='delighted'||r.reaction==='satisfied')await say(A,'الله يعطيك العافية... بالضبط اللي أبيه.','',r.reaction==='delighted'?'happy':'bittersweet');
   // TEMP lines (placeholder until the story writers author them): right drink, weaker preparation
   else if(r.reaction==='neutral')await say(A,'(يشرب رشفة) ...زينة. الله يعطيك العافية.','','neutral');
   else await say(A,'(يشرب رشفة ويسكت شوي) ...مشكور.','',REACT_FACE[r.reaction])}
- else await say(A,'ما طلبت كذا... بس عادي، مشّها.','','neutral');
+ else await say(A,'ما طلبت كذا... بس عادي، مشّها.','','bittersweet');
  c=await choose('',[{t:'شكلك طالع من دوام طويل.'},{t:'(تمسح الكاونتر وتسكت)'}]);
  if(c===0){await say(ME,'شكلك طالع من دوام طويل.','me');await say(A,'آخر دوام. استقلت اليوم.','','neutral')}
- else{await say('','تمسح الكاونتر. هو يطالع القهوة شوي، وبعدين يتكلم من نفسه.','nar');await say(A,'تدري... استقلت اليوم.','','neutral')}
+ else{await say('','تمسح الكاونتر. هو يطالع القهوة شوي، وبعدين يتكلم من نفسه.','nar');await say(A,'تدري... استقلت اليوم.','','thinking')}
  c=await choose('',[{t:'مبروك؟ ولا الله يعوّضك؟'},{t:'ليه؟ صار شي؟'}]);
  await say(ME,c===0?'مبروك؟ ولا الله يعوّضك؟':'ليه؟ صار شي؟','me');
- await say(A,'ما أدري والله. ١١ سنة... المدير سوّا لي حفلة وداع، وحضنني قدام الكل.','','smile');
+ await say(A,'ما أدري والله. ١١ سنة... المدير سوّا لي حفلة وداع، وحضنني قدام الكل.','','bittersweet');
  await say(ME,'طيب ليش طلعت؟','me');
  await say(A,'تبي الصدق؟','','sad');
  return r}
 async function abdConfession(st){let c;
- await say(A,'بعد أسبوع قالوا فيصل مات بحادث على طريق الخرج. وأنا ساكت ثمان سنين.','','sad');
+ await say(A,'بعد أسبوع قالوا فيصل مات بحادث على طريق الخرج. وأنا ساكت ثمان سنين.','','regretful');
  props.badge=true;tone(300,.12,.04,'triangle');
  await say('','يطلّع بطاقة موظف من جيبه ويحطها على الكاونتر. مكتوب عليها: فيصل.','nar');
  c=await choose('',[{t:'ما عليك ذنب. كنت خايف، وهذا طبيعي.'},{t:'فيصل له أهل يستاهلون يعرفون.'},{t:'طيب أنت... وش تبي تسوي الحين؟'}]);
  st.choice=c;
  await say(ME,['ما عليك ذنب. كنت خايف، وهذا طبيعي.','فيصل له أهل يستاهلون يعرفون.','طيب أنت... وش تبي تسوي الحين؟'][c],'me');
- await say(A,['يمكن... بس الخوف ما رجّع أحد.','...أدري. وهذا اللي مخوّفني.','ما أدري. أول مرة أحد يسألني وش أبي أنا.'][c],'',['sad','sad','smile'][c])}
+ await say(A,['يمكن... بس الخوف ما رجّع أحد.','...أدري. وهذا اللي مخوّفني.','ما أدري. أول مرة أحد يسألني وش أبي أنا.'][c],'',['crying','sad','bittersweet'][c])}
 async function abdLeave(st,opt={}){
  await say('','يقوم ويلبس شماغه... ويترك البطاقة على الكاونتر.','nar','neutral');
  const b=await choose('',[{t:'تخليها عندك.'},{t:'تلحقه وترجعها له.'}]);st.badge=b;
- if(b===1){props.badge=false;await say(ME,'عبدالله! نسيت هذي.','me');await say(A,'...مشكور.','','neutral')}
+ if(b===1){props.badge=false;await say(ME,'عبدالله! نسيت هذي.','me');await say(A,'...مشكور.','','regretful')}
  else await say('',opt.keepLine||'تحطها في الدرج تحت الكاشير.','nar');
  return b}
 const ABD_ENDS=['يرجع عبدالله... وشكله أهدأ. بس ما يجيب طاري فيصل أبد.','يرجع عبدالله متوتر: «بلّغت. ليه خليتني أفتح الباب ذا؟»','عبدالله يتأخر... وبعدين يجي وعنده قرار، قراره هو.'];
@@ -441,19 +449,19 @@ async function play2(){
  await say(N,'مساء الخير... للحين فاتحين؟','','neutral');
  let c=await choose('',[{t:'فاتحين لك. حياك.'},{t:'نص ساعة ونسكّر، بس تفضلي.'}]);
  await say(ME,c===0?'فاتحين لك. حياك.':'نص ساعة ونسكّر، بس تفضلي.','me');
- await say(N,c===0?'(تبتسم) حلو... كنت محتاجة أسمع شي زي كذا اليوم.':'نص ساعة تكفي.','',c===0?'smile':'neutral');
+ await say(N,c===0?'(تبتسم) حلو... كنت محتاجة أسمع شي زي كذا اليوم.':'نص ساعة تكفي.','',c===0?'happy':'neutral');
  await say(N,'عطني شي حار... أي شي، بس لا يكون حلو.','','neutral');
  const r=await brew({customer:N,label:'أي شي حار، مو حلو',accept:['americano','v60','espresso','tea','latte','flatwhite','cappuccino'],suggest:'americano',sugar:'none',note:'«عطني شي حار... أي شي، بس لا يكون حلو.»',tolerance:1});
  // TEMP reaction lines (placeholder until her story is written)
- if(!r.orderMatch||r.mismatches.length&&r.reaction!=='satisfied'&&r.reaction!=='delighted')await say(N,'(تشرب رشفة وتبتسم غصب) ...مو اللي قلته، بس مشكور.','','neutral');
- else if(r.reaction==='delighted'||r.reaction==='satisfied')await say(N,'(تشرب وتغمّض عيونها شوي) ...هذا اللي كنت محتاجته.','','smile');
+ if(!r.orderMatch||r.mismatches.length&&r.reaction!=='satisfied'&&r.reaction!=='delighted')await say(N,'(تشرب رشفة وتبتسم غصب) ...مو اللي قلته، بس مشكور.','','sarcastic');
+ else if(r.reaction==='delighted'||r.reaction==='satisfied')await say(N,'(تشرب وتغمّض عيونها شوي) ...هذا اللي كنت محتاجته.','','happy');
  else await say(N,'(تشرب رشفة) ...حلو، مشكور.','',REACT_FACE[r.reaction]);
- await say(N,'تدري؟ أمر من قدام المقهى ذا كل يوم، أول مرة أدخله.','','smile');
+ await say(N,'تدري؟ أمر من قدام المقهى ذا كل يوم، أول مرة أدخله.','','flirty');
  await say('','تطالع جوالها شوي... وتقلبه على وجهه.','nar','neutral');
  await say(N,'اليوم كان المفروض يكون يوم حلو.','','sad');
  c=await choose('',[{t:'وش صار؟'},{t:'(تسكت وتخليها تكمل)'}]);
  if(c===0)await say(ME,'وش صار؟','me');
- await say(N,'(تضحك ضحكة صغيرة) قصة طويلة... يمكن أحكيها لك مرة ثانية.','','smile');
+ await say(N,'(تضحك ضحكة صغيرة) قصة طويلة... يمكن أحكيها لك مرة ثانية.','','embarrassed');
  dlg.hidden=true;await custExit();doorGlow=1;bell();props.cup=false;await wait(1400);
  const card=$('card');card.innerHTML='<div><h2>تكمل...</h2><p>قصتها ونهاياتها نكتبها بعدين. هذي بس عشان تشوف شكلها في المقهى.</p><button class="go" id="again">رجوع للقائمة</button></div>';card.hidden=false;
  $('again').addEventListener('click',menuCard)}
