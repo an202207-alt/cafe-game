@@ -88,6 +88,7 @@ input[type=range]{accent-color:var(--acc);width:110px;cursor:pointer}
 </div>
 <script src="locomotion.js"></script>
 <script src="barista.js"></script>
+<script src="bar2.js"></script>
 <script src="music.js"></script>
 <script src="msprites.js"></script>
 <script src="memory.js"></script>
@@ -360,9 +361,10 @@ const A='عبدالله',ME='أنت';
 // order: {customer, recipe | accept[], shots, milk, sugar, note, tolerance}. Returns the evaluated result
 // (result.orderMatch, result.reaction: delighted/satisfied/neutral/disappointed/wrong/unacceptable, result.score 0–100).
 async function brew(order){dlg.hidden=true;ui.innerHTML='';props.cup=false;props.drink=null;props.cupX=Math.round(actorFor(order.customer).seat+18);
- const r=await Barista.start(order);
+ // Chapter 00 only: the new bar (bar2.js). Every other night keeps barista.js.
+ const r=(window.Chapter00&&Chapter00.running&&window.Bar2)?await Bar2.start(order):await Barista.start(order);
  props.cup=true;props.drink=r.drink;tone(900,.15,.03,'triangle');await wait(250);
- if(Barista.cfg.detail)await detailCard(r);
+ if(!r.bar2&&Barista.cfg.detail)await detailCard(r);
  return r}
 function detailCard(r){return new Promise(res=>{const card=$('card');card.innerHTML=`<div style="max-width:640px;text-align:start"><h2>${r.madeName}</h2>${Barista.feedbackHTML(r)}<button class="go" id="fbok">تمام</button></div>`;card.hidden=false;$('fbok').addEventListener('click',()=>{card.hidden=true;res()});$('fbok').focus()})}
 // face per reaction (the text lines stay authored in each story)

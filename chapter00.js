@@ -166,7 +166,7 @@ function stop(){gen++;MY=gen;running=false;if(window.Memory&&Memory.running)Memo
 
 // ── menus ──
 function btn(id,t,small){return`<button class="go" id="${id}"${small?' style="font-size:14px;min-height:38px;padding:0 14px;background:#2c1b10;color:#f6ecdf;border:1px solid #6b4426"':''}>${t}</button>`}
-function menu(){C=window.CAFE;if(window.Barista&&Barista.active())return;stop();C.resetCafe();
+function menu(){C=window.CAFE;if(window.Barista&&Barista.active()||window.Bar2&&Bar2.active())return;stop();C.resetCafe();
  const sv=store.get(),el=card(),row='display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px';
  const at=sv&&SEGS.find(g=>g.id===sv.seg);
  el.innerHTML=`<div><h2>الفصل ٠٠: تجربة متكاملة</h2><p>ليلة كاملة فيها كل شي مع بعض: عبدالله والزبونة، المشروبات، والذكريات اللي تنلعب. تجريبي، مو من القصة الرسمية.</p>
