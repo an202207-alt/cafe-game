@@ -1,157 +1,183 @@
 /* memories.js — محتوى الذكريات اللي تنلعب
-   MEMORIES.abd  : ذكرى عبدالله — the office at night. Same events and lines as his original text memory,
-                   now played: finish the report, print it, the scream, switch off the screen and hide, the steps,
+   MEMORIES.abd  : ذكرى عبدالله — the office at night. Same events and lines as his original memory: finish the
+                   report, print it, the scream, switch off the screen and hide behind the desk, the manager walks out
+                   (blood on his thobe, the knife in his hand, he looks around, comes toward the desk, goes back),
                    the manager's call. Missing the hiding doesn't change history: the memory pulls you back.
    MEMORIES.girl : ذكرى الزبونة (Chapter 00 only, experimental) — her room, the old chat on her phone.
-   All art is drawn in code at 344×192 (each unit = 4 screen pixels), temporary until final pixel art. */
+   Room art is drawn in code at 344×192 (each unit = 4 screen pixels); characters come from msprites.js. */
 (()=>{'use strict';
 const R=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
 const A='عبدالله',N='الزبونة';
-// mirror-aware pixel painter for characters: dx is measured from the character's centre, facing right
-function painter(g,x,y,dir){return(dx,dy,w,h,c)=>{const X=dir>0?x+dx:x-dx-w;if(typeof c==='function'){for(let j=0;j<h;j++)for(let i=0;i<w;i++){g.fillStyle=c(X+i,y+dy+j);g.fillRect(X+i,y+dy+j,1,1)}}else{g.fillStyle=c;g.fillRect(X,y+dy,w,h)}}}
-const shemagh=(px,py)=>((px+py)&1)?'#b5433a':((px>>1)+(py>>1))&1?'#efe2d4':'#d8c3b4';
-function glow(g,x,y,r,col,a){const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(${col},${a})`);gr.addColorStop(1,`rgba(${col},0)`);g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)}
-
-// ───────────── Abdullah (small full-body sprite for the memory) ─────────────
-function drawAbd(g,x,y,dir,f,pose,S){const p=painter(g,x,y,dir);const skin='#c68a5c',thobe='#e6dfcf',sh='#cbc2ad';
- if(pose==='crouch'||pose==='phone'){
-  p(-6,-2,13,2,'#2a2320');                         // feet
-  p(-6,-17,12,15,thobe);p(3,-17,3,15,sh);         // thobe folded, knees
-  p(-7,-20,4,10,shemagh);p(-5,-20,11,2,shemagh);
-  p(1,-12,4,5,'#dcd4c2');p(4,-8,2,2,skin);         // arm round the knees
-  p(-2,-26,5,6,skin);p(-2,-21,5,1,'#4a3020');p(2,-24,1,1,'#2a1a12');
-  p(-4,-28,7,3,shemagh);p(-4,-26,2,7,shemagh);p(-4,-28,7,1,'#121212');
-  if(pose==='phone'){p(2,-24,2,7,'#dcd4c2');p(3,-27,2,4,'#203048');p(3,-26,1,2,'#9fd0ff')}
-  return}
- const st=[[-4,1],[-5,3],[-4,1],[-1,-5]][f]||[-4,1];
- p(st[0],-2,3,2,'#2a2320');p(st[1],-2,3,2,'#2a2320');
- const sw=f%2?1:0;
- p(-5,-30,11,28,thobe);p(3,-30,3,28,sh);p(-5-sw,-4,12+sw,2,thobe);p(0,-29,1,8,'#d4ccb8');
- const arm=[0,1,0,-1][f]||0;p(1+arm,-29,3,13,'#dcd4c2');p(1+arm,-16,3,2,skin);
- p(-6,-33,4,12,shemagh);p(-5,-31,11,2,shemagh);
- p(-2,-37,5,6,skin);p(-2,-32,5,1,'#4a3020');p(2,-35,1,1,'#2a1a12');p(3,-34,1,1,'#a86a42');
- p(-4,-39,7,3,shemagh);p(-4,-37,2,7,shemagh);p(-4,-39,7,1,'#121212');p(-4,-37,1,1,'#121212')}
-
-// ───────────── The Girl (small full-body sprite) ─────────────
-function drawGirl(g,x,y,dir,f,pose,S){const p=painter(g,x,y,dir);const skin='#c08262',hair='#1e1418',pink='#a8345e',coat='#17141b',top='#25202a';
- if(pose==='sit'||pose==='sitphone'){          // sitting on the bed edge
-  const by=y-24;const q=painter(g,x,by,dir);
-  q(-3,0,10,4,coat);q(5,0,3,22,coat);q(6,20,3,2,'#2a2320');          // thighs on the bed, lower legs down
-  q(-5,-16,9,17,coat);q(-2,-15,4,12,top);
-  q(-5,-25,9,13,hair);q(-4,-21,1,7,pink);q(0,-23,4,6,skin);q(3,-21,1,1,'#2a1a12');q(2,-18,2,1,'#8a3d3d');q(-1,-19,1,1,'#d9d0c0');
-  if(pose==='sitphone'){q(2,-12,4,3,'#2a2430');q(4,-14,2,4,'#0c1428');q(4,-13,1,2,'#9fd0ff');glow(g,dir>0?x+5:x-5,by-13,10,'150,200,255',.25)}
-  else q(2,-8,3,2,skin);
-  return}
- const st=[[-3,1],[-4,3],[-3,1],[-1,-4]][f]||[-3,1];
- p(st[0],-2,3,2,'#2a2320');p(st[1],-2,3,2,'#2a2320');
- const sw=f%2?1:0;
- p(-5,-28,10,26,coat);p(-2,-27,4,14,top);p(-5-sw,-4,11+sw,2,coat);p(-4,-14,1,6,'#4a2e3a');p(3,-14,1,6,'#4a2e3a');
- const arm=[0,1,0,-1][f]||0;
- if(pose==='mirror'){p(2,-30,3,8,coat);p(3,-34,2,3,skin)}else{p(2+arm,-27,3,13,coat);p(2+arm,-15,3,2,skin)}
- p(-5,-38,9,15,hair);p(-4,-34,1,8,pink);p(0,-36,4,6,skin);p(3,-34,1,1,'#2a1a12');p(2,-31,2,1,'#8a3d3d');p(-1,-32,1,2,'#d9d0c0');p(-5,-39,8,2,hair)}
+function glow(g,x,y,r,col,a){if(a<=0)return;const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(${col},${a})`);gr.addColorStop(1,`rgba(${col},0)`);g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)}
+// banded vertical gradient (pixel-art style: a few flat steps, no smooth blur)
+function bands(g,x,y,w,h,cols){const n=cols.length;for(let i=0;i<n;i++){const y0=y+Math.floor(h*i/n),y1=y+Math.floor(h*(i+1)/n);R(g,x,y0,w,y1-y0,cols[i])}}
+function poly(g,pts,c){g.fillStyle=c;g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))g.lineTo(p[0],p[1]);g.closePath();g.fill()}
+// a 3/4-view desk: top surface (seen from slightly above), front panel, legs. returns nothing
+function desk(g,x,w,top,front,c){poly(g,[[x+3,top-5],[x+w-1,top-5],[x+w,top],[x,top]],c.top);R(g,x,top,w,1,c.edge);R(g,x,top+1,w,front-top-1,c.side);
+ R(g,x+1,top+2,w-2,1,c.hi);R(g,x+2,front-2,3,2,c.leg);R(g,x+w-5,front-2,3,2,c.leg);R(g,x+w/2-6|0,top+6,12,1,c.hi)}
+function chair(g,x,y,c,face=1){R(g,x-5,y-22,10,12,c);R(g,x-4,y-21,8,10,'#2c3446');R(g,x-6,y-10,12,3,c);R(g,x-1,y-7,2,5,'#1a1f2b');R(g,x-6,y-2,12,1,'#1a1f2b');R(g,x-6,y-1,2,1,'#0c0f16');R(g,x+4,y-1,2,1,'#0c0f16');R(g,x,y-1,1,1,'#0c0f16')}
+function plant(g,x,y,s=1){R(g,x-4,y-9,8,9,'#4a3528');R(g,x-5,y-10,10,2,'#5c4332');R(g,x-3,y-8,6,1,'#3a291f');
+ const L=[[-1,-12,-6,-22],[0,-12,1,-26],[1,-12,6,-21],[0,-12,-4,-17],[0,-12,5,-15],[-1,-12,-8,-15]];for(const[a,b,c,d]of L){for(let i=0;i<=10;i++){const px=Math.round(x+a+(c-a)*i/10),py=Math.round(y+b+(d-b)*i/10*s);R(g,px,py,2,1,i%3?'#2f5a3a':'#3f7448')}}}
 
 // ═════════════════════════ ذكرى عبدالله: المكتب ═════════════════════════
+const DESK={top:'#3c4458',edge:'#566078',side:'#2a3040',hi:'#47506a',leg:'#161a24'};
+const FLOOR=176,HIDEY=162;
+function officeBG(g,S){
+ // ceiling with a panel grid and the strip lights (only the one over his desk is on)
+ bands(g,0,0,344,16,['#0b0e18','#0e1220','#111628']);for(let x=0;x<344;x+=28)R(g,x,0,1,16,'#151b2c');R(g,0,15,344,1,'#191f31');
+ for(const lx of[40,120,200,280]){const on=lx===200&&S.officeLight!=='dead'&&!(S.flick&&S.t%9<3);R(g,lx,6,36,4,'#1c2232');R(g,lx+2,7,32,2,on?'#e4ecff':'#2a3245');if(on)glow(g,lx+18,14,70,'190,210,255',.12)}
+ // back wall: dark blue plaster, a chair rail, wainscot, baseboard
+ bands(g,0,16,344,96,['#1a2131','#1c2335','#1e2538','#1f273b']);R(g,0,112,344,2,'#2b344a');bands(g,0,114,344,22,['#182032','#161d2e']);
+ for(let x=6;x<344;x+=20)R(g,x,116,1,18,'#1b2335');R(g,0,136,344,3,'#10141e');
+ // the window: blinds half down, the city at night, a road far away
+ R(g,110,22,196,78,'#2a3346');bands(g,113,25,190,72,['#070a14','#0a0e1c','#0e1426','#131b31','#18213b']);
+ glow(g,280,38,26,'200,210,240',.12);R(g,279,36,3,3,'#d8dcef');
+ const B=[[113,16,40],[129,10,56],[139,20,34],[159,12,64],[171,24,30],[195,14,44],[209,8,38],[217,22,28],[239,16,52],[255,20,34],[275,12,46],[287,16,30]];
+ for(const[bx,bw,bh]of B){R(g,bx,97-bh,bw,bh,'#0b1020');R(g,bx,97-bh,bw,1,'#141a2c');for(let wy=97-bh+3;wy<92;wy+=4)for(let wx=bx+2;wx<bx+bw-2;wx+=3)if(((wx*7+wy*13+bx)%13)<2)R(g,wx,wy,1,2,(wx+wy)%5?'#e7c46e':'#cfd8ff')}
+ R(g,163,97-64-6,4,6,'#0b1020');R(g,164,97-64-10,2,4,'#0b1020');R(g,164,97-64-11,1,1,'#ff5a4a');
+ R(g,113,91,190,6,'#0d1222');for(let i=0;i<9;i++){const cx=(S.t*.5+i*53)%230+100;if(cx>113&&cx<301)R(g,Math.round(cx),93,2,1,i%3?'#ff9a3c':'#fff2d0')}
+ for(let y=25;y<44;y+=2)R(g,113,y,190,1,y%4?'#3a4560':'#4b5878');R(g,113,44,190,2,'#56638a');R(g,206,44,1,14,'#56638a');R(g,205,58,3,2,'#6a789e');
+ for(const mx of[175,239])R(g,mx,22,3,78,'#2a3346');R(g,108,99,200,3,'#323c54');R(g,108,102,200,1,'#1a2030');
+ // moonlight through the window onto the floor
+ g.fillStyle='rgba(120,150,220,.05)';g.beginPath();g.moveTo(113,100);g.lineTo(303,100);g.lineTo(330,192);g.lineTo(140,192);g.fill();
+ // floor: carpet tiles in perspective
+ bands(g,0,139,344,53,['#1c2130','#1f2434','#222838','#252b3c','#282f41']);
+ for(const y of[145,153,163,176,191])R(g,0,y,344,1,'rgba(10,12,20,.45)');
+ for(let i=-8;i<=16;i++){const x0=172+i*22,x1=172+i*48;g.strokeStyle='rgba(10,12,20,.35)';g.beginPath();g.moveTo(x0+.5,139);g.lineTo(x1+.5,192);g.stroke()}
+ // manager's office: glass wall + blinds, a warm lamp inside, the door with a nameplate
+ const lit=S.officeLight===true;R(g,0,18,82,121,'#2c3242');
+ R(g,2,20,78,117,lit?'#6b5030':'#1b1f29');if(lit){bands(g,2,20,78,117,['#5e4429','#6b5030','#76593a','#6b5030']);R(g,8,70,26,30,'#4a3420');R(g,8,70,26,2,'#5e4429');R(g,26,58,3,12,'#2a1d12');R(g,22,54,11,5,'#f0c27a');glow(g,27,60,34,'255,200,120',.25);
+  for(let y=24;y<64;y+=3)R(g,2,y,40,1,'rgba(40,26,14,.5)');}
+ if(S.shadows&&lit){const w=Math.sin(S.t*.09)*3;const sx=[14+w,32-w*1.4];sx.slice(0,S.shadows).forEach((x,i)=>{R(g,x-3,74,7,44,'rgba(30,18,8,.75)');R(g,x-2,66,5,8,'rgba(30,18,8,.75)')})}
+ R(g,0,18,82,2,'#3a4252');R(g,40,18,2,121,'#3a4252');R(g,80,18,2,121,'#3a4252');
+ // door
+ R(g,46,48,30,91,'#232835');const op=S.mgrDoor||0;
+ if(op<1){const dw=Math.round(26*(1-op));R(g,48,50,dw,89,'#3a4152');R(g,49,51,Math.max(0,dw-2),36,lit?'#8a6a40':'#20242e');if(lit)for(let y=53;y<86;y+=3)R(g,49,y,Math.max(0,dw-2),1,'#6b4e2c');if(dw>6){R(g,48+dw-5,96,3,2,'#c9c2b0');R(g,48+dw/2-5|0,90,10,3,'#b8964a')}}
+ if(op>0){const ow=Math.round(26*op);R(g,48+26-ow,50,ow,89,lit?'#f2c886':'#2a2a32');if(lit){g.fillStyle=`rgba(242,190,110,${.22*op})`;g.beginPath();g.moveTo(48+26-ow,139);g.lineTo(74,139);g.lineTo(74+140*op,192);g.lineTo(30,192);g.fill()}}
+ if(lit)glow(g,40,100,70,'240,180,100',.1);
+ // clock and notice board
+ R(g,88,30,14,14,'#2f3a50');R(g,89,31,12,12,'#d9dde6');R(g,95,32,1,5,'#222');R(g,95,37,4,1,'#222');R(g,94,36,3,3,'#222');
+ R(g,86,56,20,24,'#5a4630');R(g,87,57,18,22,'#7a5f40');R(g,89,59,6,7,'#e9e4d6');R(g,96,60,7,5,'#f4e08a');R(g,90,68,8,6,'#cfe0f0');R(g,99,67,5,8,'#e9e4d6');R(g,91,59,1,1,'#c33');R(g,98,60,1,1,'#33c');
+ // Faisal's desk: dark screen, a photo frame, his bag on the chair, his jacket over its back
+ desk(g,116,54,132,158,DESK);for(const y of[137,145,151]){R(g,150,y,17,6,'#303748');R(g,150,y,17,1,'#3c4458');R(g,156,y+3,4,1,'#7a8298')}R(g,130,108,24,19,'#11151f');R(g,131,109,22,16,'#0a0d14');R(g,132,110,5,1,'#1c2333');R(g,140,127,4,4,'#20263a');R(g,135,130,14,2,'#20263a');
+ R(g,120,121,7,8,'#8a6a46');R(g,121,122,5,6,'#5a7aa0');R(g,156,124,8,3,'#cfd3dc');R(g,157,123,6,1,'#e6e9ef');
+ chair(g,178,158,'#262d3d');R(g,173,134,10,13,'#2e3a2a');R(g,172,134,12,2,'#3e4c38');R(g,174,140,8,8,'#3b2e24');R(g,175,139,6,2,'#4a3a2c');
+ plant(g,106,158,1);
+ // Abdullah's desk top + monitor (its front panel is drawn later so he can hide behind it)
+ poly(g,[[211,127],[269,127],[270,132],[210,132]],DESK.top);R(g,210,132,60,1,DESK.edge);R(g,211,129,58,1,DESK.hi);
+ R(g,229,104,26,21,'#141924');if(!S.screenOff){R(g,231,106,22,16,'#2f5f9e');R(g,231,106,22,2,'#4a7cc0');for(let i=0;i<Math.min(S.typed,7);i++)R(g,233,109+i*2,5+((i*7)%11),1,'#d7e6ff');if(S.typedDone)R(g,233,123-2,10,1,'#9fe0a0');}
+ else{R(g,231,106,22,16,'#080b12');R(g,232,107,4,1,'#1a2131')}
+ R(g,240,125,4,3,'#20263a');R(g,235,127,14,1,'#20263a');R(g,233,129,16,2,'#2a3142');R(g,234,129,14,1,'#3a4256');
+ R(g,214,124,12,6,'#d6d9e0');R(g,215,123,10,1,'#eef0f4');R(g,216,122,8,1,'#c9cdd6');R(g,258,124,5,6,'#d9d2c4');R(g,263,125,2,3,'#d9d2c4');R(g,259,124,3,1,'#3a2414');
+ chair(g,208,160,'#2a3142');
+ // printer on its cabinet, water cooler, extinguisher, exit sign
+ R(g,280,128,30,32,'#252b39');R(g,281,129,28,30,'#2e3546');R(g,283,138,24,1,'#1c212d');R(g,293,146,4,2,'#454e64');
+ R(g,282,114,26,14,'#c8ccd4');R(g,282,114,26,2,'#e1e4ea');R(g,284,111,22,3,'#a9aeb8');R(g,285,122,20,2,'#3a3f4c');R(g,304,117,2,1,S.printing?'#ffd060':'#4cd06a');
+ if(S.printing)R(g,286,120+Math.min(4,(S.t%40)/10)|0,18,3,'#f4f4f0');if(S.printed&&!S.paperTaken)R(g,286,121,18,3,'#f4f4f0');
+ R(g,316,124,14,36,'#cfd4dd');R(g,317,125,12,34,'#e2e6ee');R(g,318,104,10,20,'#6aa4d0');R(g,319,106,3,16,'#a9d3ef');R(g,318,134,4,2,'#d03a3a');R(g,324,134,4,2,'#3a6fd0');R(g,316,158,14,2,'#9aa0aa');
+ R(g,336,108,5,13,'#b02a2a');R(g,337,106,3,2,'#222');R(g,335,110,1,6,'#222');
+ R(g,312,26,16,7,'#0f2a18');R(g,313,27,14,5,S.t%120<118?'#2fd36a':'#1a8040');glow(g,320,30,16,'60,220,120',.15);
+ plant(g,302,176,1.1);
+ // blood the manager leaves on the carpet
+ if(S.trail)for(const p of S.trail){R(g,p[0],p[1],p[2]||1,1,p[3]||'#5a0c10')}
+}
+function abdDeskFront(g,S,alpha){g.globalAlpha=alpha;R(g,210,133,60,27,DESK.side);R(g,211,135,58,1,DESK.hi);R(g,212,158,4,2,DESK.leg);R(g,264,158,4,2,DESK.leg);
+ for(const y of[137,145,153]){R(g,248,y,18,7,'#303748');R(g,248,y,18,1,'#3c4458');R(g,255,y+3,4,1,'#7a8298')}R(g,246,136,1,22,'#1e2330');R(g,214,137,30,1,'#252b39');g.globalAlpha=1}
+// the manager: a real person, never seen clearly before; blood drips from the knife as he moves
+function drawMgr(g,S){const m=S.mgr;if(!m)return;const f=m.moving?'walk'+(Math.floor(m.d/6)%4):'idle'+(Math.floor(S.t/30)%2);
+ SPR.draw(g,'mgr',f,Math.round(m.x),Math.round(m.y),m.dir,{dy:m.breath?Math.round(Math.sin(S.t*.25)):0});
+ if(S.drops)for(const d of S.drops)R(g,Math.round(d.x),Math.round(d.y),1,d.l||2,'#8a1014')}
 const OFFICE={
- id:'abd',floor:160,minX:76,maxX:336,spawn:236,spawnDir:-1,speed:.95,music:[0,600],rain:.025,
- state:{phase:'intro',typed:0,typedDone:false,printed:false,printing:false,screenOff:false,shadows:0,mgrDoor:0,officeLight:true,figure:null,ringing:false,seen:{},rewinds:0},
- player:drawAbd,
+ id:'abd',floor:FLOOR,minX:90,maxX:328,spawn:240,spawnDir:-1,speed:.95,music:'mem_office',returnCue:'abd_after',rain:.025,
+ state:{phase:'intro',typed:0,typedDone:false,printed:false,printing:false,screenOff:false,shadows:0,mgrDoor:0,officeLight:true,mgr:null,drops:[],trail:[],ringing:false,seen:{},rewinds:0,xray:0,shake:0},
+ player(g,x,y,dir,f,pose,S){const sh=S.shake?Math.round((Math.random()-.5)*S.shake):0;SPR.draw(g,'abd',f,x,y,dir,{dx:sh});if(S.ringing&&S.t%24<14){glow(g,x+4,y-10,10,'150,200,255',.6);R(g,x+3,y-12,2,1,'#bfe6ff')}},
  ambience(M){M.amb.hum(58,.012);M.amb.noise('ac',260,.015);M.amb.every('clock',1000,()=>M.sfx.tick())},
- step(M){M.sfx.step(.03)},
- onDown(M){const S=M.S;if(S.phase==='hide'&&S.x>204&&S.x<262&&S.pose!=='crouch'){S.pose='crouch';M.sfx.swish()}},
- draw(g,S){
-  // walls, ceiling, floor
-  R(g,0,0,344,192,'#1b2230');R(g,0,0,344,12,'#11151f');for(const lx of[96,176,236,300])R(g,lx,10,24,2,lx===236?'#c9d6f0':'#1e2533');
-  R(g,0,146,344,14,'#151a26');R(g,0,160,344,32,'#222733');for(let i=0;i<344;i+=22)R(g,i,160,1,32,'#1d212c');R(g,0,160,344,1,'#2b3242');
-  // the night window
-  R(g,98,20,204,74,'#2b3446');const sky=g.createLinearGradient(0,22,0,90);sky.addColorStop(0,'#090d1a');sky.addColorStop(1,'#16203a');g.fillStyle=sky;g.fillRect(100,22,200,70);
-  for(const[bx,bw,bh]of[[100,18,30],[118,12,44],[132,22,26],[156,16,52],[174,26,34],[202,14,40],[218,24,22],[244,18,48],[264,20,30],[286,14,38]]){R(g,bx,92-bh,bw,bh,'#0c1222');for(let wy=92-bh+3;wy<88;wy+=5)for(let wx=bx+2;wx<bx+bw-2;wx+=4)if(((wx*7+wy*13)%11)<2)R(g,wx,wy,1,2,'#e8c46a')}
-  R(g,100,86,200,6,'#0f1526');for(let i=0;i<8;i++){const cx=(S.t*.6+i*61)%240+80;if(cx>100&&cx<298)R(g,cx,88,2,1,i%3?'#ff9a3c':'#fff2d0')}
-  for(const mx of[166,234])R(g,mx,20,3,74,'#2b3446');
-  R(g,96,94,208,3,'#2f3a50');
-  // wall clock
-  R(g,80,34,12,12,'#2f3a50');R(g,81,35,10,10,'#d9dde6');R(g,86,36,1,4,'#222');R(g,86,40,3,1,'#222');
-  // manager's office (glass wall with blinds, warm light)
-  const lit=S.officeLight;R(g,0,18,74,128,'#2a2f3c');R(g,2,20,70,126,lit?'#7a5c34':'#20242e');
-  if(lit)for(let by=22;by<146;by+=4)R(g,2,by,70,1,'#5a4224');
-  if(S.shadows&&lit){const w=Math.sin(S.t*.09)*3;R(g,14+w,70,8,60,'#3a2a18');R(g,16+w,62,5,8,'#3a2a18');if(S.shadows>1){R(g,30-w*1.6,74,9,58,'#2e2214');R(g,32-w*1.6,66,5,8,'#2e2214')}}
-  R(g,42,60,26,100,'#232833');R(g,44,62,22,96,lit?'#8a6a3e':'#1c2029');if(lit)for(let by=64;by<156;by+=4)R(g,44,by,22,1,'#6a4e2c');R(g,62,108,2,6,'#c9c2b0');
-  if(S.mgrDoor>0){const o=S.mgrDoor;R(g,44,62,22*o,96,'#f0c27a');g.fillStyle=`rgba(240,190,110,${.28*o})`;g.beginPath();g.moveTo(66,160);g.lineTo(44,160);g.lineTo(44+150*o,192);g.lineTo(66+190*o,192);g.fill()}
-  if(lit)glow(g,40,100,60,'240,180,100',.12);
-  // Faisal's desk + chair with his bag
-  R(g,98,134,52,4,'#3a3f4c');R(g,100,138,2,22,'#2a2e38');R(g,146,138,2,22,'#2a2e38');R(g,114,116,20,16,'#0e121b');R(g,122,132,4,2,'#2a2e38');R(g,104,128,8,6,'#cfd3dc');
-  R(g,152,124,10,4,'#252a36');R(g,160,108,3,20,'#252a36');R(g,156,140,2,20,'#20242e');R(g,151,126,9,9,'#3d4a35');
-  // Abdullah's desk (top + monitor; the front panel is drawn in front of him)
-  R(g,204,134,56,4,'#3a3f4c');R(g,222,112,22,20,'#151a26');
-  if(!S.screenOff){R(g,224,114,18,15,'#3d6fb3');for(let i=0;i<Math.min(S.typed,7);i++)R(g,226,116+i*2,4+((i*5)%9),1,'#d7e6ff');if(S.typedDone)R(g,226,128,9,1,'#9fe0a0');glow(g,233,122,34,'110,160,255',.22)}
-  else{R(g,224,114,18,15,'#0b0e16');R(g,226,115,3,1,'#1c2333')}
-  R(g,231,132,4,2,'#2a2e38');R(g,208,128,10,6,'#d6d9e0');R(g,209,126,8,2,'#bfc4ce');R(g,248,128,5,6,'#d9d2c4');R(g,253,129,1,3,'#d9d2c4');
-  // printer + water cooler + plant
-  R(g,276,134,28,26,'#2a2f3c');R(g,278,120,24,14,'#c8ccd4');R(g,280,118,20,3,'#a9aeb8');R(g,281,127,18,2,'#3a3f4c');
-  if(S.printing)R(g,282,124+Math.min(4,(S.t%40)/10),16,3,'#f4f4f0');if(S.printed&&!S.paperTaken)R(g,282,125,16,3,'#f4f4f0');
-  R(g,312,124,14,36,'#cfd4dd');R(g,314,104,10,20,'#7fb3d9');R(g,316,106,3,16,'#a9d3ef');R(g,316,134,4,2,'#3a6fd0');
-  R(g,332,138,9,22,'#3a2a22');R(g,330,124,4,14,'#2f5a3a');R(g,336,120,4,18,'#3c6e46');R(g,333,116,3,10,'#2f5a3a');
-  // the light above his desk, the only one on
-  if(!S.screenOff||S.phase!=='hide')glow(g,246,40,90,'200,215,255',.09);
-  // the manager walking out (a shape against the light, never seen clearly)
-  if(S.figure){const fx=Math.round(S.figure.x),b=Math.abs(Math.sin(S.figure.w))*1;R(g,fx-5,160-42+b,10,40,'#06080d');R(g,fx-3,160-49+b,7,7,'#06080d');R(g,fx-6,160-40+b,1,26,'#4a3824');R(g,fx-4,160-48+b,1,5,'#4a3824');g.fillStyle='rgba(0,0,0,.35)';g.fillRect(fx-8,159,16,2)}
- },
- drawFront(g,S){
-  R(g,98,138,52,3,'#2e333f');
-  R(g,204,138,56,22,'#2e333f');R(g,206,140,52,1,'#3a404e');R(g,228,146,12,1,'#4a5162');
-  if(S.ringing&&S.t%20<12)glow(g,S.x+3,146,12,'150,200,255',.5);
-  // dark blue night grade + vignette so it doesn't feel like the café
-  g.fillStyle='rgba(10,18,40,.28)';g.fillRect(0,0,344,192);const v=g.createRadialGradient(200,100,60,200,100,240);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=v;g.fillRect(0,0,344,192)},
- update(S,M){if(S.figure){const F=S.figure;if(F.to!=null){const d=F.to-F.x;if(Math.abs(d)<.6){F.x=F.to;F.to=null}else{F.x+=Math.sign(d)*.55;F.w+=.12;if(Math.floor(F.w/Math.PI)!==F.ls){F.ls=Math.floor(F.w/Math.PI);M.sfx.hardStep(.04+.08*(1-Math.abs(F.x-232)/180))}}}}},
+ step(M){M.sfx.step(.035)},
+ onDown(M){const S=M.S;if(S.phase==='hide'&&S.x>206&&S.x<266&&S.pose!=='crouch')hide(M)},
+ draw(g,S){officeBG(g,S);if(S.y>=FLOOR-2)abdDeskFront(g,S,1)},
+ drawFront(g,S){if(S.y<FLOOR-2){S.playerFront=false;abdDeskFront(g,S,1-S.xray*.7)}drawMgr(g,S)},
+ post(g,S){g.fillStyle='rgba(8,14,34,.22)';g.fillRect(0,0,344,192);const v=g.createRadialGradient(172,100,70,172,100,230);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,`rgba(0,0,0,${S.phase==='hide'?.68:.5})`);g.fillStyle=v;g.fillRect(0,0,344,192)},
+ update(S,M){const m=S.mgr;
+  if(m&&m.to!=null){const d=m.to-m.x,dy=(m.toY!=null?m.toY:m.y)-m.y;if(Math.abs(d)<.5&&Math.abs(dy)<.5){m.x=m.to;if(m.toY!=null)m.y=m.toY;m.to=null;m.moving=false}
+   else{const sp=m.sp||.42;if(Math.abs(d)>=.5){m.x+=Math.sign(d)*Math.min(sp,Math.abs(d));m.dir=Math.sign(d)}if(Math.abs(dy)>=.5)m.y+=Math.sign(dy)*Math.min(sp*.6,Math.abs(dy));const st=Math.floor(m.d/6);m.d+=sp;m.moving=true;
+    if(Math.floor(m.d/6)!==st&&Math.floor(m.d/6)%2===0)M.sfx.hardStep(.05+.1*(1-Math.min(1,Math.abs(m.x-238)/190)))}}
+  // blood falls from the knife tip and stays on the carpet
+  if(m&&S.t%(m.moving?9:22)===0){const kx=m.x+m.dir*3,ky=m.y-31;S.drops.push({x:kx,y:ky,vy:.4,fy:m.y-1+Math.round(Math.random()*2)})}
+  for(const d of S.drops){d.vy+=.18;d.y+=d.vy;if(d.y>=d.fy){S.trail.push([Math.round(d.x)-(Math.random()<.4?1:0),d.fy,Math.random()<.3?2:1]);d.dead=1;if(Math.abs(d.x-S.x)<80)M.sfx.drip(.012)}}
+  S.drops=S.drops.filter(d=>!d.dead);if(S.trail.length>220)S.trail.splice(0,S.trail.length-220)},
  objects:[
-  {id:'pc',x:216,y:108,w:32,h:28,reach:20,label:'كمبيوترك',when:S=>S.phase==='work'&&!S.typedDone,async use(M){const S=M.S;M.goal('اكتب التقرير: اضغط أي زر أو المس الشاشة');
+  {id:'pc',x:228,y:102,w:28,h:30,reach:20,label:'كمبيوترك',when:S=>S.phase==='work'&&!S.typedDone,async use(M){const S=M.S;S.dir=1;M.goal('اكتب التقرير: اضغط أي زر أو المس الشاشة');
     await new Promise(res=>{const hit=e=>{if(e.type==='keydown'&&(e.repeat||/^F\d/.test(e.key)))return;if(e.type==='keydown')e.preventDefault();S.typed++;M.sfx.key();if(S.typed>=10){removeEventListener('keydown',hit,true);M.dom.removeEventListener('pointerdown',hit,true);setTimeout(res,350)}};addEventListener('keydown',hit,true);M.dom.addEventListener('pointerdown',hit,true)});
-    S.typedDone=true;M.sfx.click()}},
-  {id:'printer',x:276,y:116,w:28,h:20,label:'الطابعة',when:S=>S.phase==='work'&&S.typedDone,async use(M){const S=M.S;S.printing=true;M.sfx.print();await M.wait(1300);S.printing=false;S.printed=true;M.sfx.paper();await M.wait(400);S.paperTaken=true}},
-  {id:'faisal',x:100,y:110,w:62,h:28,label:'مكتب فيصل',when:S=>S.phase==='work',async use(M){M.S.seen.faisal=1;await M.say('','مكتب فيصل. شنطته للحين على الكرسي.','nar');M.hide()}},
-  {id:'window',x:150,y:30,w:60,h:50,label:'الشباك',when:S=>S.phase==='work',async use(M){M.S.seen.window=1;await M.say('','الشارع فاضي. بس أنوار سيارات بعيدة تمر... وتختفي.','nar');M.hide()}},
-  {id:'mug',x:246,y:124,w:10,h:10,reach:14,label:'كوب القهوة',when:S=>S.phase==='work',async use(M){M.S.seen.mug=1;await M.say('','قهوة من العصر. بردت من زمان.','nar');M.hide()}},
-  {id:'door',x:40,y:60,w:30,h:100,reach:40,label:'مكتب المدير',when:S=>S.phase==='work',async use(M){M.S.seen.door=1;await M.say('','باب المدير مسكّر، ونوره شغّال. أصوات واطية من جوّا.','nar');M.hide()}},
-  {id:'cooler',x:310,y:102,w:18,h:58,label:'برّادة الموية',when:S=>S.phase==='work',async use(M){M.S.seen.cooler=1;M.sfx.glass();await M.say('','يصب موية. صوت البرّادة عالي في المكتب الفاضي.','nar');M.hide()}},
-  {id:'screen',x:216,y:108,w:32,h:28,reach:26,fromCrouch:true,label:'طفّ الشاشة',when:S=>S.phase==='hide'&&!S.screenOff,async use(M){M.S.screenOff=true;M.sfx.click()}},
-  {id:'hide',x:204,y:136,w:56,h:24,reach:28,label:'اختبي ورا المكتب',when:S=>S.phase==='hide'&&S.pose!=='crouch',async use(M){await M.walkTo(Math.max(214,Math.min(250,M.S.x)));M.S.pose='crouch';M.sfx.swish()}},
-  {id:'phone',x:210,y:132,w:40,h:28,reach:60,fromCrouch:true,label:'رد على الجوال',when:S=>S.ringing,async use(M){M.S.ringing=false;M.unloop('buzz');M.S.pose='phone';M.sfx.click()}}],
+    S.typedDone=true;M.sfx.click();S.shadows=1;M.sfx.murmur(.02)}},
+  {id:'printer',x:280,y:110,w:30,h:20,label:'الطابعة',when:S=>S.phase==='work'&&S.typedDone,async use(M){const S=M.S;S.printing=true;M.sfx.print();await M.wait(1400);S.printing=false;S.printed=true;M.sfx.paper();await M.wait(400);S.paperTaken=true}},
+  {id:'faisal',x:116,y:104,w:56,h:30,reach:22,label:'مكتب فيصل',when:S=>S.phase==='work',async use(M){M.S.seen.faisal=1;await M.say('','مكتب فيصل. شنطته للحين على الكرسي.','nar');M.hide()}},
+  {id:'window',x:178,y:48,w:60,h:46,reach:24,label:'الشباك',when:S=>S.phase==='work',async use(M){M.S.seen.window=1;await M.say('','الشارع فاضي. بس أنوار سيارات بعيدة تمر... وتختفي.','nar');M.hide()}},
+  {id:'mug',x:256,y:120,w:10,h:10,reach:14,label:'كوب القهوة',when:S=>S.phase==='work',async use(M){M.S.seen.mug=1;await M.say('','قهوة من العصر. بردت من زمان.','nar');M.hide()}},
+  {id:'door',x:44,y:48,w:34,h:92,reach:40,label:'مكتب المدير',when:S=>S.phase==='work',async use(M){M.S.seen.door=1;M.sfx.murmur(.03);await M.say('','باب المدير مسكّر، ونوره شغّال. أصوات واطية من جوّا.','nar');M.hide()}},
+  {id:'cooler',x:314,y:102,w:18,h:58,label:'برّادة الموية',when:S=>S.phase==='work',async use(M){M.S.seen.cooler=1;M.sfx.glass();await M.say('','يصب موية. صوت البرّادة عالي في المكتب الفاضي.','nar');M.hide()}},
+  {id:'screen',x:228,y:102,w:28,h:30,reach:26,fromCrouch:true,label:'طفّ الشاشة',when:S=>S.phase==='hide'&&!S.screenOff,async use(M){M.S.screenOff=true;M.sfx.click()}},
+  {id:'hide',x:210,y:128,w:60,h:32,reach:30,label:'اختبي ورا المكتب',when:S=>S.phase==='hide'&&S.pose!=='crouch',async use(M){await hide(M)}},
+  {id:'phone',x:214,y:126,w:44,h:34,reach:60,fromCrouch:true,reachPose:false,label:'رد على الجوال',when:S=>S.ringing,async use(M){M.S.ringing=false;M.unloop('buzz');M.S.pose='phone';M.sfx.click()}}],
  async script(M){const S=M.S;
   await M.card('ذكرى عبدالله','قبل ٨ سنين. الشركة فاضية، والساعة ١١ بالليل.');
   M.hint('تمشي بالأسهم أو بلمس الأرض. تستخدم الأشياء بزر E أو بلمسها.');
   S.phase='work';M.goal('خلّص التقرير على كمبيوترك');M.unlock();
   await M.used('pc');M.goal('اطبع التقرير');
-  await M.used('printer');M.goal('');M.lock();await M.wait(900);
-  // the scream (his original lines)
-  S.shadows=2;M.sfx.thud();M.flash(.18);
+  M.music('mem_tension',{fade:8});   // something is off in the manager's office: two shadows behind the blinds
+  M.amb.every('voices',3800,()=>{if(S.phase==='work')M.sfx.murmur(.022)});
+  await M.used('printer');M.goal('');M.lock();M.unloop('voices');S.shadows=2;await M.wait(1400);
+  // the scream: the music cuts out, one dull sound, then his original lines
+  M.music(null,{fade:.15});await M.wait(250);M.sfx.thud();M.flash(.15);S.shake=0;
   await M.say('','عبدالله متأخر يخلّص تقرير... وفجأة صراخ من مكتب المدير.','nar');
   await M.say('صوت','يا فيصل لا تسويها!','');
-  M.hide();S.phase='hide';
-  let beat=900;M.amb.every('heart',beat,()=>M.sfx.heart(.1));
+  M.hide();S.phase='hide';S.shadows=0;M.music('mem_danger',{fade:2});
+  M.amb.every('heart',820,()=>M.sfx.heart(.1));
   // switch off the screen and hide. If the steps come first, the memory pulls him back: it didn't happen that way.
-  for(;;){S.screenOff=false;S.pose='stand';M.reset('screen');M.reset('hide');M.goal('طفّ الشاشة واختبي ورا مكتبك');M.unlock();
+  for(;;){S.screenOff=false;S.pose='stand';S.y=FLOOR;M.reset('screen');M.reset('hide');M.goal('طفّ الشاشة واختبي ورا مكتبك');M.unlock();
    const t0=performance.now(),limit=S.rewinds?16000:12000;
-   await M.until(()=>(S.screenOff&&S.pose==='crouch')||(performance.now()-t0>limit&&!window.CAFE.busy));
+   // the goal follows what's left to do
+   M.amb.every('goal',250,()=>{if(S.phase!=='hide'||S.locked)return;M.goal(S.pose==='crouch'&&!S.screenOff?'الشاشة للحين شغّالة! طفّها':S.screenOff&&S.pose!=='crouch'?'اختبي ورا مكتبك':!S.screenOff?'طفّ الشاشة واختبي ورا مكتبك':'')});
+   await M.until(()=>(S.screenOff&&S.pose==='crouch')||(performance.now()-t0>limit&&!window.CAFE.busy));M.unloop('goal');
    if(S.screenOff&&S.pose==='crouch')break;
-   M.lock();M.goal('');M.sfx.door();S.mgrDoor=.35;M.flash(.75);await M.wait(500);
-   await M.say('','...لا. ما صار كذا.','nar');M.hide();S.mgrDoor=0;S.rewinds++;S.x=200;S.dir=1;await M.wait(400)}
+   M.lock();M.goal('');M.sfx.handle();M.sfx.door();S.mgrDoor=.3;M.flash(.75);await M.wait(500);
+   await M.say('','...لا. ما صار كذا.','nar');M.hide();S.mgrDoor=0;S.rewinds++;S.x=196;S.dir=1;await M.wait(400)}
   M.lock();M.goal('');
   await M.say('','يطفي شاشته ويختبي ورا المكتب. خطوات تقرب... وتبعد.','nar');M.hide();
-  // the steps: the door opens, someone walks toward his desk, stops, and walks back
-  M.unloop('heart');M.amb.every('heart2',620,()=>M.sfx.heart(.14));
-  M.sfx.door();for(let i=0;i<=10;i++){S.mgrDoor=i/10;await M.wait(40)}S.shadows=0;
-  S.figure={x:58,w:0,to:194};await M.until(()=>S.figure.to==null);
-  await M.wait(2400);
-  S.figure.to=56;await M.until(()=>S.figure.to==null);S.figure=null;
-  M.sfx.door();for(let i=10;i>=0;i--){S.mgrDoor=i/10;await M.wait(40)}S.officeLight=false;M.sfx.click();
-  M.unloop('heart2');M.amb.every('heart',1000,()=>M.sfx.heart(.08));await M.wait(1600);
-  // the call
+  await manager(M);
+  // the call, in near silence
+  M.music(null,{fade:4});M.unloop('heart2');M.amb.every('heart',1100,()=>M.sfx.heart(.07));await M.wait(1800);
   S.ringing=true;M.amb.every('buzz',900,()=>M.sfx.buzz());
   await M.say('','جواله يرن. المتصل: المدير.','nar');M.hide();
   M.goal('رد على الجوال');M.unlock();
-  await M.used('phone');M.lock();M.goal('');
+  await M.used('phone');M.lock();M.goal('');S.xray=1;M.cam(240,146,2.2,.04);M.bars(true);
   await M.say('المدير','وينك؟','');
   await M.say(A,'(يهمس) ...في البيت.','');
-  M.hide();M.unloop('heart');await M.wait(1800)}};
+  M.hide();M.unloop('heart');M.music('mem_after',{fade:3});S.pose='crouch';await M.wait(1200);S.pose='fear';S.shake=0;await M.wait(4200);M.cam();M.bars(false);S.xray=0;await M.wait(800)}};
+async function hide(M){const S=M.S;S.dir=1;await M.walkTo(Math.max(222,Math.min(258,S.x)));M.sfx.swish();S.pose='crouch';S.y=HIDEY}
+// The manager comes out. Staging: door handle, light through the door, he steps out and checks the room,
+// close on him (blood, the knife), he walks to the desk, close on Abdullah (hand over his mouth), he goes back.
+async function manager(M){const S=M.S;
+ M.music(null,{fade:1.5});M.unloop('heart');await M.wait(1600);
+ M.sfx.handle();await M.wait(700);M.bars(true);M.cam(70,110,1.5,.035);
+ M.sfx.door();for(let i=0;i<=20;i++){S.mgrDoor=i/20*.85;await M.wait(45)}
+ M.music('mem_manager',{fade:1.2});M.amb.every('heart2',640,()=>M.sfx.heart(.13));
+ S.mgr={x:62,y:142,dir:1,d:0,to:null,moving:false,breath:true};await M.wait(900);
+ // steps out into the room and stops
+ S.mgr.to=84;S.mgr.toY=FLOOR;S.mgr.sp=.32;await M.until(()=>S.mgr.to==null);M.sfx.breath(.03);
+ M.cam(92,140,2.3,.03);await M.wait(1500);
+ // looks one way, then the other
+ S.mgr.dir=-1;await M.wait(1300);S.mgr.dir=1;await M.wait(1100);S.mgr.dir=-1;await M.wait(600);S.mgr.dir=1;M.sfx.breath(.035);await M.wait(1200);
+ // walks toward the desks, slowly; the camera stays with him
+ M.cam(150,140,1.6,.02);S.mgr.to=196;S.mgr.sp=.36;
+ await M.until(()=>S.mgr.x>150);M.cam(200,140,1.7,.02);await M.until(()=>S.mgr.to==null);await M.wait(900);
+ // close on Abdullah behind the desk
+ S.xray=1;S.pose='fear';S.shake=1.2;M.cut(240,140,2.6);await M.wait(2600);
+ // back to the manager: he looks at the dark screen, then around once more
+ S.xray=0;S.shake=.6;M.cut(206,138,2.2);S.mgr.dir=1;await M.wait(1500);S.mgr.dir=-1;await M.wait(1100);S.mgr.dir=1;await M.wait(800);
+ // and goes back
+ M.cam(150,130,1.3,.02);S.mgr.to=84;S.mgr.sp=.4;await M.until(()=>S.mgr.to==null);S.mgr.to=62;S.mgr.toY=142;await M.until(()=>S.mgr.to==null);S.mgr=null;
+ M.sfx.door();for(let i=17;i>=0;i--){S.mgrDoor=i/20;await M.wait(40)}M.sfx.latch();await M.wait(400);S.officeLight=false;M.sfx.click();
+ M.cam();M.bars(false);S.shake=.4;S.pose='crouch';await M.wait(900)}
 
 // ═════════════════════════ ذكرى الزبونة: غرفتها (Chapter 00 only) ═════════════════════════
 const CHAT=[{d:'٣ مارس'},{h:1,t:'وصلتي البيت؟'},{t:'إي توني. شكراً على اليوم'},{h:1,t:'أنا اللي أشكرك.'},{t:'تصبح على خير'},{h:1,t:'وأنتِ من أهله. ولا تسهرين على الجوال'},
@@ -187,51 +213,70 @@ function chatUI(M){return new Promise(done=>{
     else close('cancel')})}});
  el.focus()})}
 
+const RFLOOR=176;
+function roomBG(g,S){
+ // walls: dusty plum with a faint stripe, a picture rail, warm dark wood floor
+ bands(g,0,0,344,138,['#241b2b','#271d2f','#2a2033','#2c2236','#2a2034']);for(let x=8;x<344;x+=14)R(g,x,0,1,134,'rgba(255,255,255,.025)');R(g,0,26,344,1,'#3a2c42');
+ R(g,0,134,344,4,'#1a1420');
+ bands(g,0,138,344,54,['#2e221d','#33261f','#382a22','#3d2e25','#423127']);for(const y of[144,152,162,175,190])R(g,0,y,344,1,'rgba(15,8,6,.45)');
+ for(let i=-6;i<=14;i++){const x0=172+i*26,x1=172+i*52;g.strokeStyle='rgba(15,8,6,.25)';g.beginPath();g.moveTo(x0+.5,138);g.lineTo(x1+.5,192);g.stroke()}
+ // fairy lights along the picture rail
+ for(let i=0;i<26;i++){const x=8+i*13,y=20+Math.round(Math.sin(i/25*Math.PI)*7);R(g,x,y,1,1,'#3a2e30');const a=.5+.4*Math.sin(S.t*.03+i*1.7);glow(g,x,y+2,5,'255,190,120',a*.35);R(g,x,y+1,1,2,`rgba(255,210,150,${a})`)}
+ // window: frame, rain, the city lights blurred behind the glass, curtains
+ R(g,222,30,82,78,'#4a3c4e');bands(g,225,33,76,72,['#0e1326','#111830','#141c36','#182040']);
+ for(let i=0;i<18;i++){const bx=226+(i*29)%74,by=64+(i*17)%38;glow(g,bx,by,3,i%3?'255,170,90':'240,240,255',.5)}
+ for(let i=0;i<26;i++){const rx=225+(i*37)%76,ry=33+((S.t*1.4+i*53)%72);R(g,rx,Math.round(ry),1,3,'rgba(180,200,240,.35)')}
+ R(g,262,33,2,72,'#4a3c4e');R(g,225,68,76,2,'#4a3c4e');R(g,218,106,90,4,'#5a4a5e');R(g,218,110,90,1,'#2a2030');
+ for(const cx of[210,302]){bands(g,cx,24,16,92,['#6b3a52','#5e3248','#6b3a52']);for(let y=26;y<116;y+=5)R(g,cx+3+(y%10?0:1),y,1,4,'#4e2a3e');R(g,cx,24,16,2,'#7a4660')}
+ R(g,206,22,116,2,'#8a7a6a');
+ // posters
+ R(g,64,40,32,40,'#3d3050');R(g,66,42,28,36,'#2a2238');R(g,70,46,20,18,'#7a4a6a');R(g,74,50,12,10,'#c98aa6');R(g,70,68,20,1,'#bfa8c8');R(g,70,71,14,1,'#bfa8c8');
+ R(g,104,48,18,24,'#d8d0c0');R(g,106,50,14,14,'#5a6a8a');R(g,110,56,6,6,'#e2b45a');
+ // bed against the wall: headboard, mattress, a heavy blanket, two pillows
+ R(g,22,96,8,64,'#3a2a30');R(g,22,96,8,2,'#4a3840');
+ poly(g,[[30,124],[150,124],[156,134],[24,134]],'#d8c4cc');R(g,24,134,132,26,'#3a2830');R(g,24,134,132,2,'#4a3640');
+ poly(g,[[56,120],[150,121],[156,132],[60,134]],'#8e5a6e');R(g,60,126,90,1,'#a06a80');R(g,80,129,60,1,'#7a4a5e');R(g,150,132,6,22,'#7a4a5e');R(g,152,132,4,24,'#8e5a6e');
+ R(g,32,116,22,9,'#eae2e8');R(g,33,117,20,2,'#f6f0f4');R(g,40,118,18,8,'#d9cfd6');
+ R(g,150,158,6,2,'#24181e');R(g,26,158,6,2,'#24181e');
+ if(S.phoneOn&&S.pose!=='sitphone'){R(g,112,122,9,3,'#20202a');R(g,113,122,7,2,'#6a9fdc');glow(g,116,122,14,'150,200,255',.35+.1*Math.sin(S.t*.08))}
+ // nightstand with a small lamp
+ R(g,160,132,22,28,'#4a3430');R(g,161,133,20,1,'#5c443e');R(g,162,140,18,1,'#3a2826');R(g,169,144,4,2,'#8a7050');R(g,166,118,10,8,'#d8a85a');R(g,170,126,2,6,'#2a2228');glow(g,171,124,34,'255,190,110',.3);
+ // desk under the window: books, the gift box, a mug of pens
+ poly(g,[[230,128],[294,128],[296,133],[228,133]],'#5a4038');R(g,228,133,68,2,'#6c4e44');R(g,229,135,66,8,'#4a3430');R(g,231,143,3,17,'#3a2826');R(g,290,143,3,17,'#3a2826');
+ R(g,234,118,12,10,'#7a2234');R(g,239,118,2,10,'#d8b25a');R(g,234,122,12,2,'#d8b25a');R(g,237,116,6,2,'#d8b25a');
+ R(g,252,122,14,3,'#3d5a6a');R(g,253,119,12,3,'#6a3a3a');R(g,254,117,10,2,'#c9b08a');R(g,276,120,6,8,'#8a6a8a');R(g,277,116,1,4,'#e6d06a');R(g,279,117,1,3,'#6ad0e6');
+ // shelf above the nightstand with the photo
+ R(g,150,84,50,3,'#4a3430');R(g,151,87,2,4,'#3a2826');R(g,196,87,2,4,'#3a2826');
+ if(S.photoUp){R(g,164,64,18,20,'#c9b08a');R(g,166,66,14,15,'#4a6a90');R(g,166,76,14,5,'#d6c08e');R(g,170,69,3,7,'#1e1418');R(g,175,70,3,6,'#2a2320');R(g,170,68,3,2,'#c08262');R(g,175,69,3,2,'#b07a58')}
+ else{R(g,162,80,22,4,'#8a6a4a');R(g,163,80,20,1,'#a08060')}
+ plant(g,190,84,.6);R(g,154,76,5,8,'#d8d0c0');R(g,156,74,1,2,'#e6c060');
+ // chair with a hoodie thrown over it
+ R(g,300,140,4,20,'#3a2826');R(g,318,140,4,20,'#3a2826');R(g,298,136,26,5,'#4a3430');R(g,318,108,5,30,'#4a3430');R(g,312,110,10,20,'#5a5f72');R(g,310,128,8,10,'#4c5064');
+ // rug
+ poly(g,[[90,164],[250,164],[262,180],[78,180]],'#5a3346');poly(g,[[94,166],[246,166],[256,178],[84,178]],'#6e4058');R(g,100,171,140,1,'#7e4e68')}
+function mirror(g,S){R(g,326,58,16,104,'#5a4632');R(g,328,60,12,98,'#3b4560');const mg=g.createLinearGradient(328,0,340,0);mg.addColorStop(0,'rgba(255,255,255,.14)');mg.addColorStop(.5,'rgba(255,255,255,0)');g.fillStyle=mg;g.fillRect(328,60,12,98);
+ R(g,325,160,18,3,'#3a2826');
+ if(S.x>284){const rx=Math.round(334+(334-S.x)*.25);g.save();g.beginPath();g.rect(328,60,12,98);g.clip();g.globalAlpha=.5;SPR.draw(g,'girl',S.pose==='mirror'?'mirror':'idle0',rx,150,-S.dir);g.restore();g.globalAlpha=1}}
 const ROOM={
- id:'girl',floor:158,minX:34,maxX:318,spawn:180,spawnDir:-1,speed:.8,music:[.32,650],rain:.22,
+ id:'girl',floor:RFLOOR,minX:40,maxX:318,spawn:200,spawnDir:-1,speed:.8,music:'g2_mem',returnCue:'g2_after',rain:.22,
  state:{phase:'room',seen:{},photoUp:false,phoneOn:true,triedDelete:false},
- player:drawGirl,
+ // sitting = on the edge of the bed, legs hanging over its side
+ player(g,x,y,dir,f,pose,S){const sitting=pose==='sit'||pose==='sitphone',yy=sitting?143:y;SPR.draw(g,'girl',f,x,yy,dir);if(pose==='sitphone')glow(g,x+dir*5,yy-24,12,'150,200,255',.35)},
  ambience(M){M.amb.noise('rainwin',1100,.035,'bandpass');M.amb.every('drip',2600,()=>{if(Math.random()<.6)M.sfx.glass()})},
- step(M){M.sfx.step(.022)},
- draw(g,S){
-  R(g,0,0,344,192,'#2b2233');for(let x=6;x<344;x+=12)R(g,x,0,1,150,'#30263a');R(g,0,150,344,8,'#1d1722');R(g,0,158,344,34,'#3b2b24');for(let y=164;y<192;y+=6)R(g,0,y,344,1,'#33251f');
-  R(g,118,157,124,5,'#5a3346');R(g,120,158,120,3,'#6e4058');
-  // fairy lights
-  for(let i=0;i<24;i++){const x=10+i*14,y=14+Math.sin(i/23*Math.PI)*10;R(g,x,y,1,1,'#3a2e30');const a=.5+.4*Math.sin(S.t*.03+i*1.7);glow(g,x,y+2,5,'255,190,120',a*.35);R(g,x,y+1,1,2,`rgba(255,210,150,${a})`)}
-  // window, rain and the city outside
-  R(g,228,28,74,74,'#4a3c4e');R(g,231,31,68,68,'#121830');for(let i=0;i<16;i++){const bx=232+(i*29)%66,by=60+(i*17)%34;glow(g,bx,by,3,i%3?'255,170,90':'240,240,255',.5)}
-  for(let i=0;i<22;i++){const rx=231+(i*37)%68,ry=31+((S.t*1.6+i*53)%68);R(g,rx,ry,1,3,'rgba(180,200,240,.35)')}
-  R(g,264,31,2,68,'#4a3c4e');R(g,231,64,68,2,'#4a3c4e');R(g,224,100,82,4,'#4a3c4e');
-  R(g,218,24,12,80,'#6b3a52');R(g,300,24,12,80,'#6b3a52');for(let y=26;y<104;y+=6){R(g,220,y,1,4,'#5a2f44');R(g,304,y,1,4,'#5a2f44')}
-  // poster
-  R(g,60,40,30,38,'#3d3050');R(g,64,46,22,18,'#7a4a6a');R(g,70,52,10,8,'#c98aa6');R(g,64,68,22,1,'#bfa8c8');R(g,64,71,14,1,'#bfa8c8');
-  // bed
-  R(g,26,104,6,54,'#3a2a30');R(g,30,128,104,8,'#c9a7b2');R(g,30,136,104,22,'#2e2028');R(g,32,124,20,7,'#e8dfe6');R(g,56,124,78,10,'#8e5a6e');R(g,60,123,30,2,'#a06a80');R(g,96,126,30,1,'#7a4a5e');R(g,128,130,6,28,'#3a2a30');
-  if(S.phoneOn&&S.pose!=='sitphone'){R(g,100,122,8,3,'#20202a');R(g,101,122,6,2,'#6a9fdc');glow(g,104,122,12,'150,200,255',.35+.1*Math.sin(S.t*.08))}
-  // desk, lamp, the gift box, books
-  R(g,158,128,58,4,'#4a3430');R(g,160,132,3,26,'#3a2826');R(g,210,132,3,26,'#3a2826');
-  R(g,164,118,12,10,'#7a2234');R(g,169,118,2,10,'#d8b25a');R(g,164,122,12,2,'#d8b25a');
-  R(g,182,120,14,3,'#3d5a6a');R(g,183,117,12,3,'#6a3a3a');R(g,184,115,10,2,'#c9b08a');
-  R(g,204,112,2,16,'#2a2228');R(g,198,108,12,5,'#d8a85a');glow(g,204,122,34,'255,190,110',.28);
-  // shelf and the photo
-  R(g,156,86,62,3,'#4a3430');
-  if(S.photoUp){R(g,176,68,16,18,'#c9b08a');R(g,178,70,12,13,'#5a7aa0');R(g,178,79,12,4,'#c9b48a');R(g,181,73,3,6,'#1e1418');R(g,186,74,3,5,'#2a2320')}else R(g,174,83,20,3,'#8a6a4a');
-  R(g,200,74,6,12,'#3d6a50');R(g,198,70,10,5,'#4a8060');
-  // standing mirror (shows her when she's close)
-  R(g,310,64,24,94,'#5a4632');R(g,313,67,18,88,'#3b4560');const mg=g.createLinearGradient(313,0,331,0);mg.addColorStop(0,'rgba(255,255,255,.12)');mg.addColorStop(.5,'rgba(255,255,255,0)');g.fillStyle=mg;g.fillRect(313,67,18,88);
-  if(S.x>270){g.save();g.beginPath();g.rect(313,67,18,88);g.clip();g.globalAlpha=.55;drawGirl(g,Math.round(644-S.x-0),150,-S.dir,0,S.pose==='mirror'?'mirror':'stand',S);g.restore();g.globalAlpha=1}
-  glow(g,104,100,90,'130,90,140',.08)},
- drawFront(g,S){g.fillStyle='rgba(40,20,50,.18)';g.fillRect(0,0,344,192);const v=g.createRadialGradient(172,110,70,172,110,240);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.5)');g.fillStyle=v;g.fillRect(0,0,344,192)},
+ step(M){M.sfx.woodStep(.03)},
+ draw(g,S){roomBG(g,S);mirror(g,S)},
+ post(g,S){g.fillStyle='rgba(40,18,48,.16)';g.fillRect(0,0,344,192);const v=g.createRadialGradient(172,110,70,172,110,240);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.52)');g.fillStyle=v;g.fillRect(0,0,344,192)},
  objects:[
-  {id:'photo',x:170,y:66,w:28,h:22,reach:18,label:'الصورة المقلوبة',async use(M){const S=M.S;S.seen.photo=1;
+  {id:'photo',x:158,y:60,w:30,h:28,reach:20,label:'الصورة المقلوبة',async use(M){const S=M.S;S.seen.photo=1;
     await M.say('','صورة على الرف، مقلوبة على وجهها.','nar');
     const c=await M.choose('',[{t:'تقلبها.'},{t:'تخليها مثل ما هي.'}]);
-    if(c===0){S.photoUp=true;M.sfx.paper();await M.say('','هي وهو على البحر. هو يضحك على شي قالته، وهي تطالعه هو، مو الكاميرا.','nar');await M.say(N,'(تهمس) ...كنت أطالعك أكثر من البحر.','');S.photoUp=false;M.sfx.paper();await M.say('','ترجّعها مثل ما كانت.','nar')}
+    if(c===0){S.photoUp=true;M.sfx.paper();M.cam(173,90,2,.05);await M.say('','هي وهو على البحر. هو يضحك على شي قالته، وهي تطالعه هو، مو الكاميرا.','nar');await M.say(N,'(تهمس) ...كنت أطالعك أكثر من البحر.','');S.photoUp=false;M.sfx.paper();M.cam();await M.say('','ترجّعها مثل ما كانت.','nar')}
     else await M.say('','تمرر إصبعها على الإطار... وتتركها.','nar');M.hide()}},
-  {id:'gift',x:160,y:112,w:20,h:18,reach:16,label:'العلبة',async use(M){M.S.seen.gift=1;await M.say('','علبة صغيرة. جواها سوار فضة، أول هدية منه.','nar');await M.say(N,'(تهمس) ما لبسته من سنة... وما قدرت أرميه.','');M.hide()}},
-  {id:'mirror',x:308,y:64,w:28,h:94,reach:22,label:'المرايا',async use(M){const S=M.S;S.seen.mirror=1;S.dir=1;S.pose='mirror';await M.say('','تطالع نفسها. ترتّب شعرها... وتوقف.','nar');await M.say(N,'(تهمس) أرتّبه لمين؟','');S.pose='stand';M.hide()}},
-  {id:'window',x:226,y:28,w:80,h:76,reach:24,label:'الشباك',async use(M){M.S.seen.window=1;await M.say('','المطر يدق على الشباك.','nar');await M.say(N,'(تهمس) كنا نسهر على صوته... كل واحد في بيته، والجوال بينا.','');M.hide()}},
-  {id:'phone',x:94,y:116,w:20,h:12,reach:20,label:'جوالها',async use(M){const S=M.S;await M.walkTo(112);S.dir=-1;S.pose='sitphone';S.x=112;S.phoneOn=false;M.goal('');
+  {id:'gift',x:232,y:112,w:16,h:18,reach:16,label:'العلبة',async use(M){M.S.seen.gift=1;await M.say('','علبة صغيرة. جواها سوار فضة، أول هدية منه.','nar');await M.say(N,'(تهمس) ما لبسته من سنة... وما قدرت أرميه.','');M.hide()}},
+  {id:'mirror',x:324,y:58,w:20,h:104,reach:24,label:'المرايا',async use(M){const S=M.S;S.seen.mirror=1;S.dir=1;S.pose='mirror';M.cam(318,128,1.5,.05);await M.say('','تطالع نفسها. ترتّب شعرها... وتوقف.','nar');await M.say(N,'(تهمس) أرتّبه لمين؟','');S.pose='stand';M.cam();M.hide()}},
+  {id:'window',x:222,y:30,w:82,h:78,reach:28,label:'الشباك',async use(M){M.S.seen.window=1;await M.say('','المطر يدق على الشباك.','nar');await M.say(N,'(تهمس) كنا نسهر على صوته... كل واحد في بيته، والجوال بينا.','');M.hide()}},
+  {id:'phone',x:106,y:116,w:22,h:12,reach:22,reachPose:false,label:'جوالها',async use(M){const S=M.S;await M.walkTo(126);S.dir=-1;S.pose='sitphone';S.x=126;S.phoneOn=false;M.goal('');
+    M.cam(126,140,1.6,.04);M.music('g2_chat',{fade:4});
     await M.say('','تفتح المحادثة نفسها. للمرة اللي ما تعرف كمها.','nar');M.hide();
     S.chat=await chatUI(M);
     if(S.chat==='locked'){await M.say('','تقفل الشاشة. الغرفة تظلم أكثر.','nar');M.hide()}}}],
@@ -241,9 +286,9 @@ const ROOM={
   M.unlock();
   const nudge=setTimeout(()=>{if(!M.obj('phone').done)M.goal('جوالها على السرير')},22000);
   await M.used('phone');clearTimeout(nudge);M.lock();
-  S.pose='sit';await M.wait(500);
+  S.pose='sit';M.music(null,{fade:5});M.bars(true);await M.wait(700);
   await M.say('','تحط الجوال على صدرها... وتطالع السقف لين يطلع الصبح.','nar');
-  M.hide();await M.wait(1400)}};
+  M.hide();await M.wait(1600);M.bars(false)}};
 
 window.MEMORIES={abd:OFFICE,girl:ROOM};
 })();

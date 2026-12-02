@@ -83,10 +83,12 @@ input[type=range]{accent-color:var(--acc);width:110px;cursor:pointer}
 <div class="dlg" id="dlg" hidden><div class="who" id="who"></div><div class="dbody"><div class="txt" id="txt"></div><div id="ui"></div></div><span class="more" id="more" hidden>&#9660;</span></div>
 <div class="card" id="card"><div><h2>المقهى</h2><p>الساعة ١٢ ونص بالليل. المطر ما وقف، والمقهى فاضي.</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="go" id="start">الليلة الأولى: عبدالله</button><button class="go" id="start2">الليلة الثانية: زبونة جديدة</button><button class="go" id="start3">تدرّب على البار</button><button class="go" id="start4">الفصل ٠٠: تجربة متكاملة</button></div></div></div>
 </div>
-<div class="tools"><p>نسخة تجريبية: في «الليلة الأولى» الذكرى نص، وفي «الفصل ٠٠» الذكرى تنلعب.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="vol">صوت الكلام <input type="range" id="vvol" min="0" max="100" aria-label="علو صوت الكلام"></label><button id="vset" aria-expanded="false">ضبط الأصوات</button><button id="mus" aria-pressed="true">الموسيقى</button><button id="snd" aria-pressed="true">صوت المطر</button></div></div>
+<div class="tools"><p>نسخة تجريبية: في «الليلة الأولى» الذكرى نص، وفي «الفصل ٠٠» الذكرى تنلعب.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="vol">صوت الكلام <input type="range" id="vvol" min="0" max="100" aria-label="علو صوت الكلام"></label><label class="vol">الموسيقى <input type="range" id="mvol" min="0" max="100" aria-label="علو الموسيقى"></label><label class="vol">المؤثرات <input type="range" id="fxvol" min="0" max="100" aria-label="علو المؤثرات"></label><button id="vset" aria-expanded="false">ضبط الأصوات</button><button id="mus" aria-pressed="true">الموسيقى</button><button id="snd" aria-pressed="true">صوت المطر</button></div></div>
 <div class="vpanel" id="vpanel" hidden><h3>أصوات الشخصيات</h3><p>كل شخصية لها همهمة خاصة فيها. حرّك وجرّب بزر «اسمع». التعديلات تنحفظ في هالمتصفح بس.</p><div id="vrows"></div><div style="margin-top:10px"><button id="vreset">رجّع الأصوات الأصلية</button></div></div>
 </div>
 <script src="barista.js"></script>
+<script src="music.js"></script>
+<script src="msprites.js"></script>
 <script src="memory.js"></script>
 <script src="memories.js"></script>
 <script src="chapter00.js"></script>
@@ -133,12 +135,13 @@ const props={cup:false,badge:false,brewing:false};
 const DBG=window.CAFE_DEBUG={on:false,fps:0,ft:0,mx:0,my:0,gx:0,gy:0,cust:null};
 
 // audio
-let AC,rainGain,soundOn=true;
+let AC,rainGain,soundOn=true,FX,fxVol=(()=>{try{const v=localStorage.getItem('cafe.fxVol');return v==null?.8:+v}catch(e){return .8}})();
+const sfxBus=()=>{if(!FX){FX=AC.createGain();FX.gain.value=fxVol;FX.connect(AC.destination)}return FX};
 function ac(){if(!AC){AC=new AudioContext();const len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);let l=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;l=(l+.02*w)/1.02;d[i]=w*.6+l*3}
- const s=AC.createBufferSource();s.buffer=buf;s.loop=true;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=180;rainGain=AC.createGain();rainGain.gain.value=0;s.connect(hp).connect(lp).connect(rainGain).connect(AC.destination);s.start()}
+ const s=AC.createBufferSource();s.buffer=buf;s.loop=true;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=180;rainGain=AC.createGain();rainGain.gain.value=0;s.connect(hp).connect(lp).connect(rainGain).connect(sfxBus());s.start()}
  if(AC.state==='suspended')AC.resume();return AC}
-function tone(f,d,v=.05,type='sine',delay=0){if(!soundOn||!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t0=AC.currentTime+delay;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g).connect(AC.destination);o.start(t0);o.stop(t0+d)}
-function noise(d,f,q,v){if(!soundOn||!AC)return;const len=AC.sampleRate*d,b=AC.createBuffer(1,len,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<len;i++)c[i]=Math.random()*2-1;const s=AC.createBufferSource();s.buffer=b;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;const g=AC.createGain();g.gain.setValueAtTime(v,AC.currentTime);g.gain.linearRampToValueAtTime(.0001,AC.currentTime+d);s.connect(bp).connect(g).connect(AC.destination);s.start()}
+function tone(f,d,v=.05,type='sine',delay=0){if(!soundOn||!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t0=AC.currentTime+delay;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g).connect(sfxBus());o.start(t0);o.stop(t0+d)}
+function noise(d,f,q,v){if(!soundOn||!AC)return;const len=AC.sampleRate*d,b=AC.createBuffer(1,len,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<len;i++)c[i]=Math.random()*2-1;const s=AC.createBufferSource();s.buffer=b;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;const g=AC.createGain();g.gain.setValueAtTime(v,AC.currentTime);g.gain.linearRampToValueAtTime(.0001,AC.currentTime+d);s.connect(bp).connect(g).connect(sfxBus());s.start()}
 const bell=()=>{tone(1760,1.2,.04);tone(2350,1,.03,'sine',.12)};
 const blip=()=>tone(rnd(380,460),.03,.012,'triangle');
 
@@ -221,30 +224,11 @@ function typer(text,mood,onStep,onDone){let i=0,id=0,live=true;const m=MOODS[moo
  const tick=()=>{if(!live)return;const ch=text[i++];onStep(i);vChar(ch);if(i>=text.length){live=false;onDone();return}id=setTimeout(tick,28*m.type+pauseAfter(ch,text[i],m))};
  id=setTimeout(tick,28*m.type);return{stop(){live=false;clearTimeout(id)}}}
 
-// music: soft generated lo-fi loop (pad + electric piano + sparse melody), no files needed
-let MG,mLP,musicOn=true,mStarted=false,mNext=0,mStep=0,mTimer;
-const mf=m=>440*Math.pow(2,(m-69)/12);
-const CHORDS=[{b:45,n:[57,60,64,67,71]},{b:41,n:[53,57,60,64,67]},{b:48,n:[55,59,64,67]},{b:40,n:[52,55,59,62,67]}];
-const MEL=[69,72,74,76,79,81];
-const BEAT=60/64,EIGHTH=BEAT/2,CHORD_STEPS=16; // each chord lasts 2 bars
-function musicInit(){
- MG=AC.createGain();MG.gain.value=0;mLP=AC.createBiquadFilter();mLP.type='lowpass';mLP.frequency.value=2400;
- const len=AC.sampleRate*2.8,ir=AC.createBuffer(2,len,AC.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
- const rv=AC.createConvolver();rv.buffer=ir;const wet=AC.createGain();wet.gain.value=.45;
- MG.connect(mLP);mLP.connect(AC.destination);mLP.connect(rv).connect(wet).connect(AC.destination)}
-function mVoice(f,t0,dur,v,type,att){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(v,t0+att);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g).connect(MG);o.start(t0);o.stop(t0+dur+.05)}
-function key(m,t0,v){mVoice(mf(m),t0,2.6,v,'sine',.01);mVoice(mf(m)*2,t0,1.1,v*.25,'sine',.01)}
-function mSchedule(){
- while(mNext<AC.currentTime+.4){
-  const ci=Math.floor(mStep/CHORD_STEPS)%CHORDS.length,ch=CHORDS[ci],s=mStep%CHORD_STEPS,t0=mNext;
-  if(s===0){const len=EIGHTH*CHORD_STEPS;mVoice(mf(ch.b),t0,len,.05,'sine',.4);
-   ch.n.forEach(m=>{mVoice(mf(m)*1.002,t0,len+.6,.012,'triangle',1.4);mVoice(mf(m)*.998,t0,len+.6,.012,'triangle',1.4)})}
-  if(s%4===0||(s%4===3&&Math.random()<.3)){const m=ch.n[(s/2+Math.floor(Math.random()*2))%ch.n.length|0];key(m,t0+rnd(0,.02),.035)}
-  if(s%2===0&&s>2&&Math.random()<.28){key(MEL[Math.floor(Math.random()*MEL.length)],t0,.03)}
-  mNext+=EIGHTH;mStep++}}
-function musicStart(){if(mStarted)return;mStarted=true;musicInit();mNext=AC.currentTime+.2;mTimer=setInterval(mSchedule,100);musicLevel()}
-function musicLevel(dark){if(!MG)return;MG.gain.setTargetAtTime(musicOn?(dark?.5:.9):0,AC.currentTime,.8);mLP.frequency.setTargetAtTime(dark?700:2400,AC.currentTime,.8)}
-
+// music: see music.js (cues, crossfades, character themes). musicLevel() stays for old callers: it just keeps the café cue.
+let musicOn=true;
+const cue=(n,o)=>{if(window.Music)Music.cue(n,o)};
+function musicStart(){if(window.Music){Music.init(AC);Music.setOn(musicOn)}}
+function musicLevel(){}
 // drawing
 function glow(x,y,r,col,a){if(a<=0)return;const g=X.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(1,`rgba(${col},0)`);X.fillStyle=g;X.fillRect(x-r,y-r,r*2,r*2)}
 function px(x,y,rows,pal,s){rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch!=='.'){X.fillStyle=pal[ch];X.fillRect(x+i*s,y+j*s,s,s)}}))}
@@ -332,6 +316,7 @@ function dbgDraw(){const B=window.Barista,bd=B&&B.debugInfo?B.debugInfo():null;
  if(bd)lines.push(...bd);else lines.push(`mouse screen ${DBG.mx},${DBG.my}  café ${DBG.gx},${DBG.gy}`);
  for(const c of ACTORS)lines.push(`customer ${c===cust?'main':c.name}: ${c.on?P(c)===PEOPLE.g2?'g2':'abd':'—'}  state=${c.state}  face=${c.face}  shown=${c.on?shownFace(c):'—'}  x=${Math.round(c.x)}${c.blink>0?' (blink)':''}${c.talk?' talking':''}${c===FOCUS?' [focus]':''}`);
  lines.push(`counter: cup=${props.cup}  card=${props.badge?'on counter':'—'}`);
+ if(window.Music)lines.push(...Music.debug());
  if(window.CAFE_EXTRA_DEBUG)lines.push(...window.CAFE_EXTRA_DEBUG());
  lines.push(`dialogue: ${dlg.hidden?'hidden':typing?'typing':waiting?'waiting for click':ui.children.length?'choice':'idle'}  speaker=${who.textContent||'—'}`);
  dbgBox.textContent=lines.join('\n')}
@@ -343,14 +328,14 @@ let typing=null,full='',waiting=null;
 // While a customer's line types they move a little (talking); others in the café sometimes nod when it ends (listening).
 function say(name,text,cls,face,mood){return new Promise(res=>{dlg.hidden=false;ui.innerHTML='';setWho(name);txt.className='txt '+(cls||'');const sp=actorFor(name);if(face)sp.face=face;full=text;txt.textContent='';more.hidden=true;if(typing)typing.stop();if(demo){demo.stop();demo=null}
  for(const c of ACTORS)c.talk=false;const talker=name&&ACTORS.find(c=>c.on&&(c.name===name||(!c.name&&c===cust&&ACTORS.filter(o=>o.on).length===1&&name!==ME)));if(talker)talker.talk=true;
- const md=mood||moodOf(text,face);vLine(name,md);const voiced=!!VL;
- typing=typer(text,md,i=>{txt.textContent=full.slice(0,i);if(!voiced&&i%3===0&&name)blip()},()=>{typing=null;more.hidden=false;VL=null;if(talker)talker.talk=false;
+ const md=mood||moodOf(text,face);vLine(name,md);const voiced=!!VL;if(window.Music&&name)Music.duck(true);
+ typing=typer(text,md,i=>{txt.textContent=full.slice(0,i);if(!voiced&&i%3===0&&name)blip()},()=>{typing=null;more.hidden=false;VL=null;if(window.Music)Music.duck(false);if(talker)talker.talk=false;
   for(const c of ACTORS)if(c.on&&c!==talker&&c.state==='idle'&&name&&cls!=='nar'&&Math.random()<.45)c.nod=1});waiting=res})}
 // one click = one action: while a line types, a click reveals it; the next click moves on.
 // clicks closer than ADV_GAP ms are ignored so fast clicking never skips a line.
 const ADV_GAP=180;let lastAdv=0;
 function advance(e){if(!waiting)return;const now=performance.now();if(now-lastAdv<ADV_GAP)return;lastAdv=now;vStop();
- if(typing){typing.stop();typing=null;txt.textContent=full;more.hidden=false;for(const c of ACTORS)c.talk=false;return}const r=waiting;waiting=null;for(const c of ACTORS)c.talk=false;r()}
+ if(typing){typing.stop();typing=null;txt.textContent=full;more.hidden=false;for(const c of ACTORS)c.talk=false;if(window.Music)Music.duck(false);return}const r=waiting;waiting=null;for(const c of ACTORS)c.talk=false;r()}
 dlg.addEventListener('click',e=>{if(e.target.closest('button'))return;advance(e)});C.addEventListener('click',advance);
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){if(e.repeat)return;const a=document.activeElement;if(a&&/BUTTON|INPUT|SELECT|TEXTAREA/.test(a.tagName))return;if(document.querySelector('.pmod:not([hidden])'))return;e.preventDefault();advance()}});
 // while a choice is open during drink preparation, the bar's timed processes pause (no unfair failures)
@@ -372,15 +357,19 @@ function detailCard(r){return new Promise(res=>{const card=$('card');card.innerH
 // face per reaction (the text lines stay authored in each story)
 const REACT_FACE={delighted:'happy',satisfied:'happy',neutral:'neutral',disappointed:'sad',unacceptable:'sad',wrong:'neutral'};
 
-async function memory(){dlg.hidden=true;memT=1;musicLevel(true);await wait(1200);
+async function memory(){dlg.hidden=true;memT=1;cue('mem_office',{fade:3});await wait(1200);
  const card=$('card');card.innerHTML='<div><h2>ذكرى عبدالله</h2><p>قبل ٨ سنين. الشركة فاضية، والساعة ١١ بالليل.</p><p style="color:#9b8a78;font-size:.85em">هنا بتلعب الذكرى بنفسك: تختبي بين المكاتب وما تنشاف.</p></div>';card.hidden=false;await wait(2600);card.hidden=true;
+ cue(null,{fade:.2});
  await say('','عبدالله متأخر يخلّص تقرير... وفجأة صراخ من مكتب المدير.','nar');
  await say('صوت','يا فيصل لا تسويها!','');
+ cue('mem_danger',{fade:1.5});
  await say('','يطفي شاشته ويختبي ورا المكتب. خطوات تقرب... وتبعد.','nar');
+ cue(null,{fade:3});
  await say('','جواله يرن. المتصل: المدير.','nar');
  await say('المدير','وينك؟','');
  await say(A,'(يهمس) ...في البيت.','');
- dlg.hidden=true;memT=-1;musicLevel();await wait(1200);memT=0}
+ cue('mem_after',{fade:2});await wait(2500);
+ dlg.hidden=true;memT=-1;cue('abd_after',{fade:6});await wait(1200);memT=0}
 
 // ── Abdullah's night, in pieces so the original stage and Chapter 00 run the very same lines ──
 // abdOpening: greeting → drink → resignation → «تبي الصدق؟»   (then his memory)
@@ -394,9 +383,10 @@ async function play(){
  await memory();
  await abdConfession(st);
  await abdLeave(st);
- dlg.hidden=true;await custExit();doorGlow=1;bell();props.cup=false;await wait(1400);
+ dlg.hidden=true;await custExit();doorGlow=1;bell();props.cup=false;cue('night_end',{fade:8});await wait(1400);
  abdEndCard(st)}
 async function abdOpening(st){
+ cue('abd_warm',{fade:7});
  await say(A,'السلام عليكم.','', 'neutral');
  let c=await choose('',[{t:'وعليكم السلام، حياك الله.'},{t:'هلا... ترانا قربنا نسكّر، بس تفضل.'}]);
  if(c===0)st.trust++;
@@ -411,15 +401,18 @@ async function abdOpening(st){
   else await say(A,'(يشرب رشفة ويسكت شوي) ...مشكور.','',REACT_FACE[r.reaction])}
  else await say(A,'ما طلبت كذا... بس عادي، مشّها.','','bittersweet');
  c=await choose('',[{t:'شكلك طالع من دوام طويل.'},{t:'(تمسح الكاونتر وتسكت)'}]);
+ cue('abd_story',{fade:8});
  if(c===0){await say(ME,'شكلك طالع من دوام طويل.','me');await say(A,'آخر دوام. استقلت اليوم.','','neutral')}
  else{await say('','تمسح الكاونتر. هو يطالع القهوة شوي، وبعدين يتكلم من نفسه.','nar');await say(A,'تدري... استقلت اليوم.','','thinking')}
  c=await choose('',[{t:'مبروك؟ ولا الله يعوّضك؟'},{t:'ليه؟ صار شي؟'}]);
  await say(ME,c===0?'مبروك؟ ولا الله يعوّضك؟':'ليه؟ صار شي؟','me');
  await say(A,'ما أدري والله. ١١ سنة... المدير سوّا لي حفلة وداع، وحضنني قدام الكل.','','bittersweet');
  await say(ME,'طيب ليش طلعت؟','me');
+ cue('abd_heavy',{fade:5});
  await say(A,'تبي الصدق؟','','sad');
  return r}
 async function abdConfession(st){let c;
+ cue('abd_after',{fade:6});
  await say(A,'بعد أسبوع قالوا فيصل مات بحادث على طريق الخرج. وأنا ساكت ثمان سنين.','','regretful');
  props.badge=true;tone(300,.12,.04,'triangle');
  await say('','يطلّع بطاقة موظف من جيبه ويحطها على الكاونتر. مكتوب عليها: فيصل.','nar');
@@ -439,12 +432,12 @@ function abdEndCard(st){
  const card=$('card');card.innerHTML=`<div><h2>بعد ٤ ليالي...</h2><p>${ends[st.choice]}</p><p>${st.badge===0?'والبطاقة لسا عندك في الدرج.':'والبطاقة معه. صار عنده دليل.'}</p><p class="trust">ثقته فيك ${'●'.repeat(st.trust)}${'○'.repeat(3-st.trust)}</p><button class="go" id="again">رجوع للقائمة</button></div>`;card.hidden=false;
  $('again').addEventListener('click',menuCard)}
 
-function menuCard(){const card=$('card');card.innerHTML='<div><h2>المقهى</h2><p>وش الليلة اللي تبي تلعبها؟</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="go" id="m1">الليلة الأولى: عبدالله</button><button class="go" id="m2">الليلة الثانية: زبونة جديدة</button><button class="go" id="m3">تدرّب على البار</button><button class="go" id="m4">الفصل ٠٠: تجربة متكاملة</button></div></div>';card.hidden=false;
+function menuCard(){cue('cafe',{fade:5});const card=$('card');card.innerHTML='<div><h2>المقهى</h2><p>وش الليلة اللي تبي تلعبها؟</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="go" id="m1">الليلة الأولى: عبدالله</button><button class="go" id="m2">الليلة الثانية: زبونة جديدة</button><button class="go" id="m3">تدرّب على البار</button><button class="go" id="m4">الفصل ٠٠: تجربة متكاملة</button></div></div>';card.hidden=false;
  $('m1').addEventListener('click',()=>{card.hidden=true;resetCafe();play()});$('m2').addEventListener('click',()=>{card.hidden=true;resetCafe();play2()});$('m3').addEventListener('click',()=>{card.hidden=true;resetCafe();practice()});$('m4').addEventListener('click',()=>{resetCafe();Chapter00.menu()})}
 async function play2(){
  WHO=PEOPLE.g2;props.cup=props.badge=false;dlg.hidden=true;
  await wait(900);doorGlow=1;bell();await wait(500);await custEnter();await wait(400);
- const N='الزبونة';
+ const N='الزبونة';cue('g2_warm',{fade:6});
  await say('','تدخل وهي تنفض المطر من شعرها، وتجلس قدامك على البار.','nar');
  await say(N,'مساء الخير... للحين فاتحين؟','','neutral');
  let c=await choose('',[{t:'فاتحين لك. حياك.'},{t:'نص ساعة ونسكّر، بس تفضلي.'}]);
@@ -456,13 +449,15 @@ async function play2(){
  if(!r.orderMatch||r.mismatches.length&&r.reaction!=='satisfied'&&r.reaction!=='delighted')await say(N,'(تشرب رشفة وتبتسم غصب) ...مو اللي قلته، بس مشكور.','','sarcastic');
  else if(r.reaction==='delighted'||r.reaction==='satisfied')await say(N,'(تشرب وتغمّض عيونها شوي) ...هذا اللي كنت محتاجته.','','happy');
  else await say(N,'(تشرب رشفة) ...حلو، مشكور.','',REACT_FACE[r.reaction]);
+ cue('g2_flirt',{fade:4});
  await say(N,'تدري؟ أمر من قدام المقهى ذا كل يوم، أول مرة أدخله.','','flirty');
+ cue('g2_intimate',{fade:5});
  await say('','تطالع جوالها شوي... وتقلبه على وجهه.','nar','neutral');
  await say(N,'اليوم كان المفروض يكون يوم حلو.','','sad');
  c=await choose('',[{t:'وش صار؟'},{t:'(تسكت وتخليها تكمل)'}]);
  if(c===0)await say(ME,'وش صار؟','me');
  await say(N,'(تضحك ضحكة صغيرة) قصة طويلة... يمكن أحكيها لك مرة ثانية.','','embarrassed');
- dlg.hidden=true;await custExit();doorGlow=1;bell();props.cup=false;await wait(1400);
+ dlg.hidden=true;await custExit();doorGlow=1;bell();props.cup=false;cue('night_end',{fade:8});await wait(1400);
  const card=$('card');card.innerHTML='<div><h2>تكمل...</h2><p>قصتها ونهاياتها نكتبها بعدين. هذي بس عشان تشوف شكلها في المقهى.</p><button class="go" id="again">رجوع للقائمة</button></div>';card.hidden=false;
  $('again').addEventListener('click',menuCard)}
 // practice at the bar: pick any drink, make it, and get detailed feedback (no story)
@@ -475,7 +470,7 @@ async function practice(){WHO=PEOPLE.abd;cust.on=false;cust.state='off';props.cu
   await new Promise(res=>{const card=$('card');card.innerHTML=`<div style="max-width:640px;text-align:start"><h2>${r.madeName}${r.orderMatch?'':' (مو '+R[id].n+')'}</h2><p class="trust">التقييم: ${String(r.score).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d])} من ١٠٠</p>${Barista.feedbackHTML(r)}<button class="go" id="fbok">تمام</button></div>`;card.hidden=false;$('fbok').addEventListener('click',()=>{card.hidden=true;res()});$('fbok').focus()});
   props.cup=false;props.drink=null}
  menuCard()}
-const begin=f=>{ac();voiceInit();musicStart();Barista.init({frame:$('frame'),getAC:()=>ac(),sfxOn:()=>true,say:(n,t,c,f)=>say(n,t,c,f)});if(soundOn)rainGain.gain.setTargetAtTime(.1,AC.currentTime,.5);$('card').hidden=true;f()};
+const begin=f=>{ac();voiceInit();musicStart();cue('cafe',{fade:4});Barista.init({frame:$('frame'),getAC:()=>ac(),sfxOn:()=>true,say:(n,t,c,f)=>say(n,t,c,f)});if(soundOn)rainGain.gain.setTargetAtTime(.1,AC.currentTime,.5);$('card').hidden=true;f()};
 $('start').addEventListener('click',()=>begin(play));$('start2').addEventListener('click',()=>begin(play2));$('start3').addEventListener('click',()=>begin(practice));$('start4').addEventListener('click',()=>begin(()=>{$('card').hidden=false;Chapter00.menu()}));
 const sb=$('snd');sb.addEventListener('click',()=>{soundOn=!soundOn;sb.setAttribute('aria-pressed',soundOn);if(AC)rainGain.gain.setTargetAtTime(soundOn?.1:0,AC.currentTime,.3)});
 // voice settings: overall dialogue voice volume + a panel to tune each character
@@ -498,14 +493,16 @@ function voiceRows(){const box=$('vrows');box.innerHTML='';
   show();box.appendChild(row)}}
 $('vset').addEventListener('click',()=>{const p=$('vpanel');p.hidden=!p.hidden;$('vset').setAttribute('aria-expanded',!p.hidden);if(!p.hidden)voiceRows()});
 $('vreset').addEventListener('click',()=>{store.set('cafe.voices',{});for(const k in VOICES)delete VOICES[k];loadVoices();voiceRows()});
-const mb=$('mus');mb.addEventListener('click',()=>{musicOn=!musicOn;mb.setAttribute('aria-pressed',musicOn);musicLevel(memT>0)});
+const mb=$('mus');mb.addEventListener('click',()=>{musicOn=!musicOn;mb.setAttribute('aria-pressed',musicOn);if(window.Music)Music.setOn(musicOn)});
+const mv=$('mvol');mv.value=Math.round((window.Music?Music.volume:.6)*100);mv.addEventListener('input',()=>{if(window.Music)Music.setVolume(mv.value/100)});
+const fv=$('fxvol');fv.value=Math.round(fxVol*100);fv.addEventListener('input',()=>{fxVol=fv.value/100;try{localStorage.setItem('cafe.fxVol',fxVol)}catch(e){}if(FX)FX.gain.setTargetAtTime(fxVol,AC.currentTime,.05)});
 // hooks for chapter files (chapter00.js, memory.js): they drive the real café systems, never copies of them
 window.CAFE={say,choose,wait,brew,detailCard,REACT_FACE,PEOPLE,props,st,ACTORS,cust,SEATX,SEAT2,A,ME,
  custEnter,custExit,custSeat,addActor,resetCafe,menuCard,
  abdOpening,abdConfession,abdLeave,abdEndCard,ABD_ENDS,
  setWho:p=>{WHO=p},setFocus:c=>{FOCUS=c||cust},
  door:()=>{doorGlow=1;bell()},tone,noise,ac,vStop,
- musicLevel,setMusic:(v,lp)=>{if(MG){MG.gain.setTargetAtTime(musicOn?v:0,AC.currentTime,.8);mLP.frequency.setTargetAtTime(lp||2400,AC.currentTime,.8)}},
+ musicLevel,cue,sfxBus:()=>sfxBus(),
  rain:v=>{if(AC&&rainGain)rainGain.gain.setTargetAtTime(soundOn?v:0,AC.currentTime,.6)},
  dim:v=>{memT=v},get dimLevel(){return mem},
  hideDialogue:()=>{if(typing){typing.stop();typing=null}vStop();dlg.hidden=true;ui.innerHTML='';waiting=null},
