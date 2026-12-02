@@ -45,7 +45,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1376/768;image-renderin
 .menu small{display:block;color:var(--mute);font-weight:400;font-size:.8em}
 .bar{height:10px;background:#2c1b10;border-radius:6px;overflow:hidden;margin-top:10px;border:1px solid #6b4426}
 .bar i{display:block;height:100%;width:0;background:var(--acc)}
-.card{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:#0b0705ee;padding:6%}
+.card{position:absolute;inset:0;z-index:3;display:grid;place-items:center;text-align:center;background:#0b0705ee;padding:6%}
 .card[hidden]{display:none}
 .card h2{font-size:clamp(22px,4cqi,44px);margin:0 0 8px;line-height:1.15}
 .card p{margin:0 auto 6px;color:#e2d2bd;max-width:44ch;font-size:clamp(15px,2.1cqi,22px)}
@@ -81,12 +81,15 @@ input[type=range]{accent-color:var(--acc);width:110px;cursor:pointer}
 <div class="frame" id="frame">
 <canvas id="c" width="1376" height="768" aria-label="المقهى"></canvas>
 <div class="dlg" id="dlg" hidden><div class="who" id="who"></div><div class="dbody"><div class="txt" id="txt"></div><div id="ui"></div></div><span class="more" id="more" hidden>&#9660;</span></div>
-<div class="card" id="card"><div><h2>المقهى</h2><p>الساعة ١٢ ونص بالليل. المطر ما وقف، والمقهى فاضي.</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="go" id="start">الليلة الأولى: عبدالله</button><button class="go" id="start2">الليلة الثانية: زبونة جديدة</button><button class="go" id="start3">تدرّب على البار</button></div></div></div>
+<div class="card" id="card"><div><h2>المقهى</h2><p>الساعة ١٢ ونص بالليل. المطر ما وقف، والمقهى فاضي.</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="go" id="start">الليلة الأولى: عبدالله</button><button class="go" id="start2">الليلة الثانية: زبونة جديدة</button><button class="go" id="start3">تدرّب على البار</button><button class="go" id="start4">الفصل ٠٠: تجربة متكاملة</button></div></div></div>
 </div>
-<div class="tools"><p>نسخة تجريبية: الذكرى تظهر كنص الحين، وبتصير مرحلة تنلعب بعدين.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="vol">صوت الكلام <input type="range" id="vvol" min="0" max="100" aria-label="علو صوت الكلام"></label><button id="vset" aria-expanded="false">ضبط الأصوات</button><button id="mus" aria-pressed="true">الموسيقى</button><button id="snd" aria-pressed="true">صوت المطر</button></div></div>
+<div class="tools"><p>نسخة تجريبية: في «الليلة الأولى» الذكرى نص، وفي «الفصل ٠٠» الذكرى تنلعب.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="vol">صوت الكلام <input type="range" id="vvol" min="0" max="100" aria-label="علو صوت الكلام"></label><button id="vset" aria-expanded="false">ضبط الأصوات</button><button id="mus" aria-pressed="true">الموسيقى</button><button id="snd" aria-pressed="true">صوت المطر</button></div></div>
 <div class="vpanel" id="vpanel" hidden><h3>أصوات الشخصيات</h3><p>كل شخصية لها همهمة خاصة فيها. حرّك وجرّب بزر «اسمع». التعديلات تنحفظ في هالمتصفح بس.</p><div id="vrows"></div><div style="margin-top:10px"><button id="vreset">رجّع الأصوات الأصلية</button></div></div>
 </div>
 <script src="barista.js"></script>
+<script src="memory.js"></script>
+<script src="memories.js"></script>
+<script src="chapter00.js"></script>
 <script>
 {
 const C=document.getElementById('c'),X=C.getContext('2d');X.imageSmoothingEnabled=false;
@@ -94,11 +97,12 @@ const W=1376,H=768,S=4,FW=W/S,FH=H/S;
 const F=document.createElement('canvas');F.width=FW;F.height=FH;const G=F.getContext('2d');
 const load=s=>{const i=new Image();i.src=s;return i};
 const BG=load('bar.jpg');
+// blink = the same picture with the eyes closed (shown for a moment every few seconds while sitting)
 const PEOPLE={
- abd:{face:{neutral:load('abd_neutral.png'),sad:load('abd_sad.png'),smile:load('abd_smile.png')},cx:{neutral:216,sad:215,smile:216},line:497,sc:.6},
- g2:{face:{neutral:load('g2_neutral.png'),sad:load('g2_sad.png'),smile:load('g2_smile.png')},cx:{neutral:289,sad:295,smile:268},line:574,sc:.62}};
+ abd:{face:{neutral:load('abd_neutral.png'),sad:load('abd_sad.png'),smile:load('abd_smile.png')},blink:{neutral:load('abd_neutral_blink.png'),sad:load('abd_sad_blink.png'),smile:load('abd_smile_blink.png')},cx:{neutral:216,sad:215,smile:216},line:497,sc:.6},
+ g2:{face:{neutral:load('g2_neutral.png'),sad:load('g2_sad.png'),smile:load('g2_smile.png')},blink:{neutral:load('g2_neutral_blink.png'),sad:load('g2_sad_blink.png'),smile:load('g2_smile_blink.png')},cx:{neutral:289,sad:295,smile:268},line:574,sc:.62}};
 let WHO=PEOPLE.abd;
-const SEATX=460,COUNTER=596;
+const SEATX=460,SEAT2=930,COUNTER=596;
 const WIN=[{x:692,y:102,w:530,h:310},{x:1288,y:200,w:88,h:236}];
 const LAMPS=[{x:485,y:86,r:150,a:.2},{x:650,y:150,r:90,a:.17},{x:798,y:180,r:85,a:.15},{x:1094,y:179,r:85,a:.15,flick:1},{x:920,y:154,r:40,a:.1}];
 const TW=[[683,87],[713,98],[746,99],[782,91],[822,84],[866,84],[906,78],[943,64],[969,47],[996,58],[1025,71],[1054,82],[1080,90],[1134,99],[1183,99],[1211,91],[1234,81]].map(([x,y],i)=>({x,y,p:i*1.7}));
@@ -109,7 +113,14 @@ let steam=[],t=0,flick=1,car=null,nextCar=200,doorGlow=0;
 // customer animation state: 'off' | 'enter' | 'idle' | 'settle' | 'exit'.
 // face = dialogue expression/gesture. While walking (enter/exit) the walk pose (WALK_FACE, neutral) always wins,
 // so a dialogue gesture (like her hand on her cheek) can never carry into the walk.
-const cust={on:false,x:1340,face:'neutral',a:0,walk:0,target:SEATX,leaving:false,state:'off',prev:null,fade:1};
+// Several customers can sit at once. `cust` is the main one (the original stages only use it; its person is WHO).
+// Extra customers come from mkActor({who:PEOPLE.g2,name:'الزبونة',seat:SEAT2}) and live in ACTORS.
+function mkActor(o){return Object.assign({on:false,x:1340,face:'neutral',a:0,walk:0,target:SEATX,seat:SEATX,leaving:false,state:'off',prev:null,fade:1,last:'neutral',who:null,name:'',blink:0,blinkT:120,nod:0,talk:false,lean:0},o||{})}
+const cust=mkActor();
+const ACTORS=[cust];
+let FOCUS=cust; // who a face change in narration (no speaker name) applies to
+const P=a=>a.who||WHO;
+const actorFor=name=>ACTORS.find(a=>a.on&&name&&a.name===name)||FOCUS;
 const WALK_FACE='neutral',WALK_SPEED=5.2,STRIDE=26; // px per frame, px per step (bob cycle follows distance walked)
 const props={cup:false,badge:false,brewing:false};
 // ── developer debug overlay (F3). Off by default; shared with barista.js through window.CAFE_DEBUG.
@@ -241,36 +252,47 @@ function step(){
  if(--nextCar<=0&&!car){car={x:-60,dir:Math.random()<.5?1:-1,sp:rnd(3.2,4.6)};if(car.dir<0)car.x=WIN[0].w+60;nextCar=rnd(420,900)|0}
  if(car){car.x+=car.sp*car.dir;if(car.x<-80||car.x>WIN[0].w+80)car=null}
  if(Math.random()<.004)flick=.15;flick+=(1-flick)*.08;doorGlow*=.97;
- if(cust.on){const dx=cust.target-cust.x;if((cust.state==='enter'||cust.state==='exit')&&Math.abs(dx)>1){const st=Math.min(Math.abs(dx),WALK_SPEED);cust.x+=Math.sign(dx)*st;cust.walk+=st/STRIDE*Math.PI}else if(cust.state==='enter'||cust.state==='exit'){cust.x=cust.target;cust.walk=0;if(cust.state==='exit'){cust.on=false;cust.leaving=false;cust.state='off'}else{cust.state='idle';cust.face='neutral'}}
-  cust.a=Math.min(1,cust.a+.04);cust.fade=Math.min(1,cust.fade+.12)}
+ for(const c of ACTORS)if(c.on){const dx=c.target-c.x;if((c.state==='enter'||c.state==='exit')&&Math.abs(dx)>1){const st=Math.min(Math.abs(dx),WALK_SPEED);c.x+=Math.sign(dx)*st;c.walk+=st/STRIDE*Math.PI}else if(c.state==='enter'||c.state==='exit'){c.x=c.target;c.walk=0;if(c.state==='exit'){c.on=false;c.leaving=false;c.state='off'}else{c.state='idle';c.face='neutral'}}
+  c.a=Math.min(1,c.a+.04);c.fade=Math.min(1,c.fade+.12);
+  // blinking: only while sitting still; now and then a double blink
+  if(c.blink>0)c.blink--;else if(c.state==='idle'&&--c.blinkT<=0){c.blink=7;c.blinkT=Math.random()<.18?14:rnd(150,380)|0}
+  c.nod*=.93;
+  // lean a little toward whoever is talking (listening), back to rest otherwise
+  const sp=ACTORS.find(o=>o!==c&&o.on&&o.talk&&o.state==='idle');c.lean+=((sp&&c.state==='idle'?Math.sign(sp.x-c.x)*5:0)-c.lean)*.05}
 }
-const moving=()=>cust.state==='enter'||cust.state==='exit';
-const shownFace=()=>moving()?WALK_FACE:cust.face;
+const moving=(c=cust)=>c.state==='enter'||c.state==='exit';
+const shownFace=(c=cust)=>moving(c)?WALK_FACE:c.face;
 // change the shown pose with a short cross-fade (no snapping between poses)
-let lastFace='neutral';
-function custBox(face){const SC=WHO.sc,img=WHO.face[face];const walking=moving();
- const bob=walking?Math.abs(Math.sin(cust.walk))*-6:Math.sin(t*.025)*1.2;
- return{img,x:Math.round(cust.x-WHO.cx[face]*SC),y:Math.round(COUNTER-WHO.line*SC+bob+(walking?14:0)),w:Math.round(img.width*SC),h:Math.round(img.height*SC)}}
-function drawCust(){
- const f=shownFace();if(f!==lastFace){cust.prev=lastFace;cust.fade=0;lastFace=f}
- const b=custBox(f);if(!b.img.complete)return;
- const base=cust.a*(cust.state==='exit'&&Math.abs(cust.target-cust.x)<120?Math.abs(cust.target-cust.x)/120:1);
- X.globalAlpha=base;X.fillStyle='rgba(0,0,0,.25)';X.beginPath();X.ellipse(cust.x+8,COUNTER-6,120,12,0,0,7);X.fill();
- if(cust.prev&&cust.fade<1){const p=custBox(cust.prev);X.globalAlpha=base*(1-cust.fade);X.drawImage(p.img,p.x,p.y,p.w,p.h)}
- X.globalAlpha=base*(cust.prev&&cust.fade<1?cust.fade:1);X.drawImage(b.img,b.x,b.y,b.w,b.h);X.globalAlpha=1;
- if(DBG.on)DBG.cust=b}
-// enter / exit helpers used by every scene
-async function custEnter(){cust.on=true;cust.x=1340;cust.a=0;cust.target=SEATX;cust.face='neutral';lastFace='neutral';cust.prev=null;cust.fade=1;cust.leaving=false;cust.state='enter';
- while(cust.state==='enter')await wait(50)}
-async function custExit(){cust.face='neutral';cust.state='settle';await wait(320); // drop the dialogue gesture, stand neutral, then walk
- cust.leaving=true;cust.target=1360;cust.state='exit';while(cust.state==='exit')await wait(50)}
+function custBox(c,face){const p=P(c),SC=p.sc,img=p.face[face];const walking=moving(c);
+ const bob=walking?Math.abs(Math.sin(c.walk))*-6:Math.sin(t*.025+c.seat)*1.2+(c.talk?Math.sin(t*.16)*.8:0)+Math.sin(Math.min(1,c.nod)*Math.PI)*4;
+ return{img,blinkImg:p.blink&&p.blink[face],x:Math.round(c.x+c.lean-p.cx[face]*SC),y:Math.round(COUNTER-p.line*SC+bob+(walking?14:0)),w:Math.round(img.width*SC),h:Math.round(img.height*SC)}}
+function drawCust(c){
+ const f=shownFace(c);if(f!==c.last){c.prev=c.last;c.fade=0;c.last=f}
+ const b=custBox(c,f);if(!b.img.complete)return;
+ const base=c.a*(c.state==='exit'&&Math.abs(c.target-c.x)<120?Math.abs(c.target-c.x)/120:1);
+ X.globalAlpha=base;X.fillStyle='rgba(0,0,0,.25)';X.beginPath();X.ellipse(c.x+8,COUNTER-6,120,12,0,0,7);X.fill();
+ if(c.prev&&c.fade<1){const p=custBox(c,c.prev);X.globalAlpha=base*(1-c.fade);X.drawImage(p.img,p.x,p.y,p.w,p.h)}
+ const img=c.blink>0&&c.fade>=1&&!moving(c)&&b.blinkImg&&b.blinkImg.complete&&b.blinkImg.naturalWidth?b.blinkImg:b.img;
+ X.globalAlpha=base*(c.prev&&c.fade<1?c.fade:1);X.drawImage(img,b.x,b.y,b.w,b.h);X.globalAlpha=1;
+ c.box=b;if(DBG.on&&c===cust)DBG.cust=b}
+// enter / exit helpers used by every scene. With no customer given they move the main one (cust).
+async function custEnter(c=cust){c.on=true;c.x=1340;c.a=0;c.target=c.seat;c.face='neutral';c.last='neutral';c.prev=null;c.fade=1;c.leaving=false;c.talk=false;c.lean=0;c.blinkT=rnd(90,200)|0;c.state='enter';
+ while(c.state==='enter')await wait(50)}
+async function custExit(c=cust){c.face='neutral';c.talk=false;c.state='settle';await wait(320); // drop the dialogue gesture, stand neutral, then walk
+ c.leaving=true;c.target=1360;c.state='exit';while(c.state==='exit')await wait(50)}
+// put a customer straight into their seat (used when a saved chapter is loaded mid-scene)
+function custSeat(c=cust,face='neutral'){c.on=true;c.x=c.target=c.seat;c.a=1;c.face=face;c.last=face;c.prev=null;c.fade=1;c.state='idle';c.leaving=false;c.talk=false;c.walk=0;c.lean=0}
+function addActor(o){const c=mkActor(o);ACTORS.push(c);return c}
+// back to an empty café: only the main customer slot is kept
+function resetCafe(){ACTORS.length=1;Object.assign(cust,mkActor());FOCUS=cust;WHO=PEOPLE.abd;props.cup=props.badge=props.brewing=false;props.drink=null;props.cupX=478;memT=0;mem=0;dlg.hidden=true;ui.innerHTML='';vStop();musicLevel()}
 function draw(){
  X.globalCompositeOperation='source-over';X.drawImage(BG,0,0,W,H);
  G.clearRect(0,0,FW,FH);G.save();G.beginPath();for(const w of WIN)G.rect(w.x/S,w.y/S,w.w/S,w.h/S);G.clip();
  G.fillStyle='rgba(185,205,240,.3)';for(const d of drops)G.fillRect(d.x|0,d.y|0,1,d.l);G.restore();
  X.drawImage(F,0,0,W,H);
- if(cust.on){drawCust();X.drawImage(BG,0,COUNTER+1,W,H-COUNTER-1,0,COUNTER+1,W,H-COUNTER-1)}
- if(props.cup){if(props.drink&&window.Barista)Barista.drawServed(X,props.drink,478,624,4);else px(456,602,CUP,{w:'#efe6d6',c:'#7a4a26',h:'#efe6d6',s:'#cbbfa9'},4)}
+ const on=ACTORS.filter(c=>c.on);
+ if(on.length){on.sort((a,b)=>moving(a)-moving(b)).forEach(drawCust);X.drawImage(BG,0,COUNTER+1,W,H-COUNTER-1,0,COUNTER+1,W,H-COUNTER-1)}
+ if(props.cup){const cx=props.cupX||478;if(props.drink&&window.Barista)Barista.drawServed(X,props.drink,cx,624,4);else px(cx-22,602,CUP,{w:'#efe6d6',c:'#7a4a26',h:'#efe6d6',s:'#cbbfa9'},4)}
  if(props.badge)px(372,640,BADGE,{k:'#1d2230',b:'#3b6fd1',w:'#e8eaf0',p:'#8a6a52',l:'#9aa3b8'},4);
  G.clearRect(0,0,FW,FH);
  for(const s of steam){const a=(1-s.age/s.life)*Math.min(1,s.age/12)*.2;G.fillStyle=`rgba(236,228,215,${a})`;G.beginPath();G.arc(s.x,s.y,s.r,0,7);G.fill()}
@@ -278,12 +300,13 @@ function draw(){
  X.globalCompositeOperation='lighter';
  LAMPS.forEach((l,i)=>{let a=l.a*(.85+.15*Math.sin(t*.02+i*1.3));if(l.flick)a*=flick;glow(l.x,l.y,l.r,'255,176,92',a)});
  for(const tw of TW)glow(tw.x,tw.y,14,'255,205,120',Math.max(0,.18+.16*Math.sin(t*.04+tw.p)));
- if(cust.on)glow(cust.x+40,320,160,'255,170,90',.06);
+ for(const c of on)glow(c.x+40,320,160,'255,170,90',.06);
  glow(1330,320,140,'255,220,170',doorGlow*.35);
  if(car){const w=WIN[0],cx=w.x+car.x,cy=w.y+262;X.save();X.beginPath();X.rect(w.x,w.y,w.w,w.h);X.clip();glow(cx,cy,34,'255,240,200',.5);X.save();X.translate(cx,cy+26);X.scale(1,.18);glow(0,0,60,'255,230,180',.3);X.restore();X.restore()}
  X.globalCompositeOperation='source-over';
  if(mem>0){X.fillStyle=`rgba(8,12,26,${mem*.88})`;X.fillRect(0,0,W,H)}
- if(DBG.on&&cust.on&&DBG.cust){const b=DBG.cust;X.strokeStyle='#0ff';X.lineWidth=2;X.strokeRect(b.x,b.y,b.w,b.h);X.fillStyle='#f0f';X.fillRect(cust.x-4,COUNTER-4,8,8);X.strokeStyle='#ff0';X.beginPath();X.moveTo(0,COUNTER);X.lineTo(W,COUNTER);X.stroke()}
+ if(DBG.on){for(const c of on)if(c.box){const b=c.box;X.strokeStyle='#0ff';X.lineWidth=2;X.strokeRect(b.x,b.y,b.w,b.h);X.fillStyle='#f0f';X.fillRect(c.x-4,COUNTER-4,8,8)}if(on.length){X.strokeStyle='#ff0';X.beginPath();X.moveTo(0,COUNTER);X.lineTo(W,COUNTER);X.stroke()}
+  if(props.badge){X.strokeStyle='#f80';X.strokeRect(372,640,36,28)}}
 }
 let mem=0,memT=0;
 let lastT=performance.now(),fpsAcc=0,fpsN=0;
@@ -299,21 +322,27 @@ addEventListener('keydown',e=>{if(e.code==='F3'){e.preventDefault();DBG.on=!DBG.
 function dbgDraw(){const B=window.Barista,bd=B&&B.debugInfo?B.debugInfo():null;
  const lines=[`FPS ${DBG.fps}  frame ${DBG.ft}ms`,`view: ${B&&B.active()?'bar (prep)':'café'}`];
  if(bd)lines.push(...bd);else lines.push(`mouse screen ${DBG.mx},${DBG.my}  café ${DBG.gx},${DBG.gy}`);
- lines.push(`customer: ${cust.on?WHO===PEOPLE.g2?'g2':'abd':'—'}  state=${cust.state}  face=${cust.face}  shown=${cust.on?shownFace():'—'}  x=${Math.round(cust.x)}`);
+ for(const c of ACTORS)lines.push(`customer ${c===cust?'main':c.name}: ${c.on?P(c)===PEOPLE.g2?'g2':'abd':'—'}  state=${c.state}  face=${c.face}  shown=${c.on?shownFace(c):'—'}  x=${Math.round(c.x)}${c.blink>0?' (blink)':''}${c.talk?' talking':''}${c===FOCUS?' [focus]':''}`);
+ lines.push(`counter: cup=${props.cup}  card=${props.badge?'on counter':'—'}`);
+ if(window.CAFE_EXTRA_DEBUG)lines.push(...window.CAFE_EXTRA_DEBUG());
  lines.push(`dialogue: ${dlg.hidden?'hidden':typing?'typing':waiting?'waiting for click':ui.children.length?'choice':'idle'}  speaker=${who.textContent||'—'}`);
  dbgBox.textContent=lines.join('\n')}
 const dlg=$('dlg'),who=$('who'),txt=$('txt'),ui=$('ui'),more=$('more');
 const setWho=n=>{who.textContent=n||'';who.title=n||'';dlg.classList.toggle('named',!!n)};
 let typing=null,full='',waiting=null;
 // say(name, text, style, face, mood): mood is optional ('calm' | 'light' | 'soft'); without it, it follows the face
-function say(name,text,cls,face,mood){return new Promise(res=>{dlg.hidden=false;ui.innerHTML='';setWho(name);txt.className='txt '+(cls||'');if(face)cust.face=face;full=text;txt.textContent='';more.hidden=true;if(typing)typing.stop();if(demo){demo.stop();demo=null}
+// the face goes to the customer with that name (or to FOCUS for narration and for the original one-customer scenes).
+// While a customer's line types they move a little (talking); others in the café sometimes nod when it ends (listening).
+function say(name,text,cls,face,mood){return new Promise(res=>{dlg.hidden=false;ui.innerHTML='';setWho(name);txt.className='txt '+(cls||'');const sp=actorFor(name);if(face)sp.face=face;full=text;txt.textContent='';more.hidden=true;if(typing)typing.stop();if(demo){demo.stop();demo=null}
+ for(const c of ACTORS)c.talk=false;const talker=name&&ACTORS.find(c=>c.on&&(c.name===name||(!c.name&&c===cust&&ACTORS.filter(o=>o.on).length===1&&name!==ME)));if(talker)talker.talk=true;
  const md=mood||moodOf(text,face);vLine(name,md);const voiced=!!VL;
- typing=typer(text,md,i=>{txt.textContent=full.slice(0,i);if(!voiced&&i%3===0&&name)blip()},()=>{typing=null;more.hidden=false;VL=null});waiting=res})}
+ typing=typer(text,md,i=>{txt.textContent=full.slice(0,i);if(!voiced&&i%3===0&&name)blip()},()=>{typing=null;more.hidden=false;VL=null;if(talker)talker.talk=false;
+  for(const c of ACTORS)if(c.on&&c!==talker&&c.state==='idle'&&name&&cls!=='nar'&&Math.random()<.45)c.nod=1});waiting=res})}
 // one click = one action: while a line types, a click reveals it; the next click moves on.
 // clicks closer than ADV_GAP ms are ignored so fast clicking never skips a line.
 const ADV_GAP=180;let lastAdv=0;
 function advance(e){if(!waiting)return;const now=performance.now();if(now-lastAdv<ADV_GAP)return;lastAdv=now;vStop();
- if(typing){typing.stop();typing=null;txt.textContent=full;more.hidden=false;return}const r=waiting;waiting=null;r()}
+ if(typing){typing.stop();typing=null;txt.textContent=full;more.hidden=false;for(const c of ACTORS)c.talk=false;return}const r=waiting;waiting=null;for(const c of ACTORS)c.talk=false;r()}
 dlg.addEventListener('click',e=>{if(e.target.closest('button'))return;advance(e)});C.addEventListener('click',advance);
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){if(e.repeat)return;const a=document.activeElement;if(a&&/BUTTON|INPUT|SELECT|TEXTAREA/.test(a.tagName))return;if(document.querySelector('.pmod:not([hidden])'))return;e.preventDefault();advance()}});
 // while a choice is open during drink preparation, the bar's timed processes pause (no unfair failures)
@@ -326,7 +355,7 @@ const A='عبدالله',ME='أنت';
 // drink preparation: turns to the bar (barista.js), the player makes the drink by hand, then it's served on the counter.
 // order: {customer, recipe | accept[], shots, milk, sugar, note, tolerance}. Returns the evaluated result
 // (result.orderMatch, result.reaction: delighted/satisfied/neutral/disappointed/wrong/unacceptable, result.score 0–100).
-async function brew(order){dlg.hidden=true;ui.innerHTML='';props.cup=false;props.drink=null;
+async function brew(order){dlg.hidden=true;ui.innerHTML='';props.cup=false;props.drink=null;props.cupX=Math.round(actorFor(order.customer).seat+18);
  const r=await Barista.start(order);
  props.cup=true;props.drink=r.drink;tone(900,.15,.03,'triangle');await wait(250);
  if(Barista.cfg.detail)await detailCard(r);
@@ -345,10 +374,21 @@ async function memory(){dlg.hidden=true;memT=1;musicLevel(true);await wait(1200)
  await say(A,'(يهمس) ...في البيت.','');
  dlg.hidden=true;memT=-1;musicLevel();await wait(1200);memT=0}
 
+// ── Abdullah's night, in pieces so the original stage and Chapter 00 run the very same lines ──
+// abdOpening: greeting → drink → resignation → «تبي الصدق؟»   (then his memory)
+// abdConfession: after the memory → the card on the counter → consolation choice and his answer
+// abdLeave: he stands, leaves the card → keep it or chase him. opt.keepLine replaces the narration for "keep it".
 async function play(){
  WHO=PEOPLE.abd;
  Object.assign(st,{trust:1,choice:null,badge:null});props.cup=props.badge=false;
  await wait(900);doorGlow=1;bell();await wait(500);await custEnter();await wait(400);
+ await abdOpening(st);
+ await memory();
+ await abdConfession(st);
+ await abdLeave(st);
+ dlg.hidden=true;await custExit();doorGlow=1;bell();props.cup=false;await wait(1400);
+ abdEndCard(st)}
+async function abdOpening(st){
  await say(A,'السلام عليكم.','', 'neutral');
  let c=await choose('',[{t:'وعليكم السلام، حياك الله.'},{t:'هلا... ترانا قربنا نسكّر، بس تفضل.'}]);
  if(c===0)st.trust++;
@@ -370,25 +410,29 @@ async function play(){
  await say(A,'ما أدري والله. ١١ سنة... المدير سوّا لي حفلة وداع، وحضنني قدام الكل.','','smile');
  await say(ME,'طيب ليش طلعت؟','me');
  await say(A,'تبي الصدق؟','','sad');
- await memory();
+ return r}
+async function abdConfession(st){let c;
  await say(A,'بعد أسبوع قالوا فيصل مات بحادث على طريق الخرج. وأنا ساكت ثمان سنين.','','sad');
  props.badge=true;tone(300,.12,.04,'triangle');
  await say('','يطلّع بطاقة موظف من جيبه ويحطها على الكاونتر. مكتوب عليها: فيصل.','nar');
  c=await choose('',[{t:'ما عليك ذنب. كنت خايف، وهذا طبيعي.'},{t:'فيصل له أهل يستاهلون يعرفون.'},{t:'طيب أنت... وش تبي تسوي الحين؟'}]);
  st.choice=c;
  await say(ME,['ما عليك ذنب. كنت خايف، وهذا طبيعي.','فيصل له أهل يستاهلون يعرفون.','طيب أنت... وش تبي تسوي الحين؟'][c],'me');
- await say(A,['يمكن... بس الخوف ما رجّع أحد.','...أدري. وهذا اللي مخوّفني.','ما أدري. أول مرة أحد يسألني وش أبي أنا.'][c],'',['sad','sad','smile'][c]);
+ await say(A,['يمكن... بس الخوف ما رجّع أحد.','...أدري. وهذا اللي مخوّفني.','ما أدري. أول مرة أحد يسألني وش أبي أنا.'][c],'',['sad','sad','smile'][c])}
+async function abdLeave(st,opt={}){
  await say('','يقوم ويلبس شماغه... ويترك البطاقة على الكاونتر.','nar','neutral');
  const b=await choose('',[{t:'تخليها عندك.'},{t:'تلحقه وترجعها له.'}]);st.badge=b;
  if(b===1){props.badge=false;await say(ME,'عبدالله! نسيت هذي.','me');await say(A,'...مشكور.','','neutral')}
- else await say('','تحطها في الدرج تحت الكاشير.','nar');
- dlg.hidden=true;await custExit();doorGlow=1;bell();props.cup=false;await wait(1400);
+ else await say('',opt.keepLine||'تحطها في الدرج تحت الكاشير.','nar');
+ return b}
+const ABD_ENDS=['يرجع عبدالله... وشكله أهدأ. بس ما يجيب طاري فيصل أبد.','يرجع عبدالله متوتر: «بلّغت. ليه خليتني أفتح الباب ذا؟»','عبدالله يتأخر... وبعدين يجي وعنده قرار، قراره هو.'];
+function abdEndCard(st){
  const ends=['يرجع عبدالله... وشكله أهدأ. بس ما يجيب طاري فيصل أبد.','يرجع عبدالله متوتر: «بلّغت. ليه خليتني أفتح الباب ذا؟»','عبدالله يتأخر... وبعدين يجي وعنده قرار، قراره هو.'];
  const card=$('card');card.innerHTML=`<div><h2>بعد ٤ ليالي...</h2><p>${ends[st.choice]}</p><p>${st.badge===0?'والبطاقة لسا عندك في الدرج.':'والبطاقة معه. صار عنده دليل.'}</p><p class="trust">ثقته فيك ${'●'.repeat(st.trust)}${'○'.repeat(3-st.trust)}</p><button class="go" id="again">رجوع للقائمة</button></div>`;card.hidden=false;
  $('again').addEventListener('click',menuCard)}
 
-function menuCard(){const card=$('card');card.innerHTML='<div><h2>المقهى</h2><p>وش الليلة اللي تبي تلعبها؟</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="go" id="m1">الليلة الأولى: عبدالله</button><button class="go" id="m2">الليلة الثانية: زبونة جديدة</button><button class="go" id="m3">تدرّب على البار</button></div></div>';card.hidden=false;
- $('m1').addEventListener('click',()=>{card.hidden=true;play()});$('m2').addEventListener('click',()=>{card.hidden=true;play2()});$('m3').addEventListener('click',()=>{card.hidden=true;practice()})}
+function menuCard(){const card=$('card');card.innerHTML='<div><h2>المقهى</h2><p>وش الليلة اللي تبي تلعبها؟</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="go" id="m1">الليلة الأولى: عبدالله</button><button class="go" id="m2">الليلة الثانية: زبونة جديدة</button><button class="go" id="m3">تدرّب على البار</button><button class="go" id="m4">الفصل ٠٠: تجربة متكاملة</button></div></div>';card.hidden=false;
+ $('m1').addEventListener('click',()=>{card.hidden=true;resetCafe();play()});$('m2').addEventListener('click',()=>{card.hidden=true;resetCafe();play2()});$('m3').addEventListener('click',()=>{card.hidden=true;resetCafe();practice()});$('m4').addEventListener('click',()=>{resetCafe();Chapter00.menu()})}
 async function play2(){
  WHO=PEOPLE.g2;props.cup=props.badge=false;dlg.hidden=true;
  await wait(900);doorGlow=1;bell();await wait(500);await custEnter();await wait(400);
@@ -424,7 +468,7 @@ async function practice(){WHO=PEOPLE.abd;cust.on=false;cust.state='off';props.cu
   props.cup=false;props.drink=null}
  menuCard()}
 const begin=f=>{ac();voiceInit();musicStart();Barista.init({frame:$('frame'),getAC:()=>ac(),sfxOn:()=>true,say:(n,t,c,f)=>say(n,t,c,f)});if(soundOn)rainGain.gain.setTargetAtTime(.1,AC.currentTime,.5);$('card').hidden=true;f()};
-$('start').addEventListener('click',()=>begin(play));$('start2').addEventListener('click',()=>begin(play2));$('start3').addEventListener('click',()=>begin(practice));
+$('start').addEventListener('click',()=>begin(play));$('start2').addEventListener('click',()=>begin(play2));$('start3').addEventListener('click',()=>begin(practice));$('start4').addEventListener('click',()=>begin(()=>{$('card').hidden=false;Chapter00.menu()}));
 const sb=$('snd');sb.addEventListener('click',()=>{soundOn=!soundOn;sb.setAttribute('aria-pressed',soundOn);if(AC)rainGain.gain.setTargetAtTime(soundOn?.1:0,AC.currentTime,.3)});
 // voice settings: overall dialogue voice volume + a panel to tune each character
 const vv=$('vvol');vv.value=Math.round(voiceVol*100);vv.addEventListener('input',()=>setVoiceVol(vv.value/100));
@@ -447,6 +491,18 @@ function voiceRows(){const box=$('vrows');box.innerHTML='';
 $('vset').addEventListener('click',()=>{const p=$('vpanel');p.hidden=!p.hidden;$('vset').setAttribute('aria-expanded',!p.hidden);if(!p.hidden)voiceRows()});
 $('vreset').addEventListener('click',()=>{store.set('cafe.voices',{});for(const k in VOICES)delete VOICES[k];loadVoices();voiceRows()});
 const mb=$('mus');mb.addEventListener('click',()=>{musicOn=!musicOn;mb.setAttribute('aria-pressed',musicOn);musicLevel(memT>0)});
+// hooks for chapter files (chapter00.js, memory.js): they drive the real café systems, never copies of them
+window.CAFE={say,choose,wait,brew,detailCard,REACT_FACE,PEOPLE,props,st,ACTORS,cust,SEATX,SEAT2,A,ME,
+ custEnter,custExit,custSeat,addActor,resetCafe,menuCard,
+ abdOpening,abdConfession,abdLeave,abdEndCard,ABD_ENDS,
+ setWho:p=>{WHO=p},setFocus:c=>{FOCUS=c||cust},
+ door:()=>{doorGlow=1;bell()},tone,noise,ac,vStop,
+ musicLevel,setMusic:(v,lp)=>{if(MG){MG.gain.setTargetAtTime(musicOn?v:0,AC.currentTime,.8);mLP.frequency.setTargetAtTime(lp||2400,AC.currentTime,.8)}},
+ rain:v=>{if(AC&&rainGain)rainGain.gain.setTargetAtTime(soundOn?v:0,AC.currentTime,.6)},
+ dim:v=>{memT=v},get dimLevel(){return mem},
+ hideDialogue:()=>{if(typing){typing.stop();typing=null}vStop();dlg.hidden=true;ui.innerHTML='';waiting=null},
+ get busy(){return!!waiting||!!typing||!!ui.children.length},
+ frame:$('frame'),canvas:C,DBG};
 BG.onload=()=>requestAnimationFrame(loop);
 }
 </script>
