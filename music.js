@@ -11,7 +11,7 @@
                        g2_mem, g2_chat, g2_after
    All instruments are synthesised here (oscillators, filtered noise, Karplus-Strong plucked strings). */
 (()=>{'use strict';
-let AC,master,duckG,comp,rev,revIn,vol=0.5,on=true,cur=null,curName=null,timer=0;const live=new Set();
+let AC,master,duckG,comp,rev,revIn,vol=0.6,on=true,cur=null,curName=null,timer=0;const live=new Set();
 try{const v=localStorage.getItem('cafe.musicVol');if(v!=null)vol=+v}catch(e){}
 const mf=m=>440*Math.pow(2,(m-69)/12);
 const R=Math.random;
