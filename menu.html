@@ -63,6 +63,7 @@ html,body{margin:0;height:100%;background:#05070f;color:var(--ink);font:16px/1.5
 .fade.on.bye-on + .bye{opacity:1}
 @media (prefers-reduced-motion:reduce){.sign{animation:none}}
 </style>
+<link rel="stylesheet" href="screens.css">
 </head>
 <body>
 <div class="stage">
@@ -101,8 +102,8 @@ html,body{margin:0;height:100%;background:#05070f;color:var(--ink);font:16px/1.5
 
 <div class="panel" id="pSet" hidden><div class="card">
  <h2>الإعدادات</h2>
- <div class="row"><span>صوت المطر</span><button class="toggle" id="tRain" aria-pressed="true">شغّال</button></div>
- <div class="row"><span>المؤثرات</span><button class="toggle" id="tSfx" aria-pressed="true">شغّالة</button></div>
+ <div class="row" hidden><span>صوت المطر</span><button class="toggle" id="tRain" aria-pressed="true">شغّال</button></div>
+ <div class="row" hidden><span>المؤثرات</span><button class="toggle" id="tSfx" aria-pressed="true">شغّالة</button></div>
  <button class="close" data-close>رجوع</button>
 </div></div>
 
@@ -121,7 +122,9 @@ let lit=true,nextFlick=performance.now()+rnd(2500,6000),flickSeq=[];
 
 // settings
 const store={get(k,d){try{const v=localStorage.getItem('qm_'+k);return v===null?d:v==='1'}catch(e){return d}},set(k,v){try{localStorage.setItem('qm_'+k,v?'1':'0')}catch(e){}}};
-let rainOn=store.get('rain',true),sfxOn=store.get('sfx',true);
+let rainOn=true,sfxOn=true;
+// no on/off switches; the Effects bar in Settings sets rain and sign sounds (50 = the old level)
+let fxk=(()=>{try{const v=localStorage.getItem('cafe.fxVol');return (v==null?.5:+v)/.5}catch(e){return 1}})();window.__menuFx=v=>{fxk=v/.5;applyAudio()};
 
 // audio
 let AC,rainG,neonG;
@@ -131,13 +134,13 @@ function ac(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();
  rainG=AC.createGain();rainG.gain.value=0;s.connect(hp).connect(lp).connect(rainG).connect(AC.destination);s.start();
  const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=120;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=600;neonG=AC.createGain();neonG.gain.value=0;o.connect(f).connect(neonG).connect(AC.destination);o.start()}
  if(AC.state==='suspended')AC.resume();applyAudio();$('frame').querySelector('.hint').hidden=true}
-function applyAudio(){if(!AC)return;rainG.gain.setTargetAtTime(rainOn?.09:0,AC.currentTime,.4);neonG.gain.setTargetAtTime(sfxOn&&lit?.006:0,AC.currentTime,.02)}
-function tone(f,d,v=.04,delay=0){if(!sfxOn||!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+delay;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
+function applyAudio(){if(!AC)return;rainG.gain.setTargetAtTime(rainOn?.09*fxk:0,AC.currentTime,.4);neonG.gain.setTargetAtTime(sfxOn&&lit?.006*fxk:0,AC.currentTime,.02)}
+function tone(f,d,v=.04,delay=0){if(!sfxOn||!AC||fxk<=0)return;v*=fxk;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+delay;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
 const bell=()=>{tone(1760,1.3,.05);tone(2350,1.1,.035,.13)};
 const click=()=>tone(520,.06,.03);
 document.addEventListener('pointerdown',ac,{once:true});document.addEventListener('keydown',ac,{once:true});
 
-function setLit(v){lit=v;sign.classList.toggle('lit',v);halo.style.opacity=v?1:.1;if(AC&&sfxOn){neonG.gain.setTargetAtTime(v?.006:0,AC.currentTime,.01);if(!v)tone(90,.05,.02)}}
+function setLit(v){lit=v;sign.classList.toggle('lit',v);halo.style.opacity=v?1:.1;if(AC&&sfxOn){neonG.gain.setTargetAtTime(v?.006*fxk:0,AC.currentTime,.01);if(!v)tone(90,.05,.02)}}
 function planFlick(now){const n=Math.random()<.5?2:Math.random()<.5?3:1;let t=now;flickSeq=[];
  for(let i=0;i<n;i++){t+=rnd(30,90);flickSeq.push([t,false]);t+=rnd(40,140);flickSeq.push([t,true])}
  if(Math.random()<.25){t+=rnd(80,200);flickSeq.push([t,false]);t+=rnd(500,1400);flickSeq.push([t,true])}
@@ -159,7 +162,7 @@ function frame(now){
 requestAnimationFrame(frame);
 
 // menu
-const open=p=>{click();p.hidden=false;p.querySelector('button').focus()};
+const open=p=>{click();p.hidden=false;p.querySelector('.row:not([hidden]) :is(input,button),[data-close]').focus()};
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{click();b.closest('.panel').hidden=true}));
 $('book').addEventListener('click',()=>open($('pBook')));
 $('settings').addEventListener('click',()=>open($('pSet')));
@@ -172,5 +175,6 @@ $('quit').addEventListener('click',()=>{const f=$('fade');f.classList.add('on','
 addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.panel').forEach(p=>p.hidden=true)});
 }
 </script>
+<script src="screens.js"></script>
 </body>
 </html>
