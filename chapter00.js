@@ -36,16 +36,21 @@ function seatGirl(face='neutral',cup=false){C.custSeat(girl,face);C.setFocus(gir
 function setup(){C.resetCafe();C.cust.name=C.A;C.setWho(C.PEOPLE.abd);girl=C.addActor({who:C.PEOPLE.g2,name:N,seat:C.SEAT2})}
 
 // ── the illustrated opening (illustrated.js plays it). عبدالرحمن talking to himself while closing up. ──
-// Frames: opening00/ (copies of the approved art, unchanged). Lines are verbatim; sounds are cues, not speakers.
-const OPENING={id:'ch00_opening',who:'عبدالرحمن',title:'تشابتر ٠٠',music:'closing',rain:.13,endRain:.1,
- frames:{wipe:'opening00/frame1_wipe.png',pause:'opening00/frame2_pause.png',stretch:'opening00/frame3_stretch.png'},
+// Frames: opening00/. Frame 1 is the original and the lighting master; frames 2 and 3 are "_matched" copies that
+// are pixel-identical to frame 1 outside عبدالرحمن (fixed room) and tone-matched to it inside (the originals are kept
+// next to them, untouched). Lines are verbatim; sounds are cues, not speakers. The rain keeps the café's level throughout.
+const OPENING={id:'ch00_opening',who:'عبدالرحمن',music:'closing',
+ frames:{wipe:'opening00/frame1_wipe.png',pause:'opening00/frame2_pause_matched.png',stretch:'opening00/frame3_stretch_matched.png'},
+ rain:[[15,110,235,625],[285,110,450,625]],
  beats:[
   {frame:'wipe',sfx:['wipe'],text:'ههههه وين كنت ووين صرت يادحوم ،'},
   {frame:'pause',stop:['wipe'],text:'....'},
   {text:'قبل فترة كنت اوقع عقود مشاريع كبيرة بشركتي والحين امسح طاولات'},
-  {frame:'stretch',text:'يلا عالاقل باقي شوي واقفل'},
-  {text:'اقفل عشان انام واصحى واعيد نفس الموال طبعا',onShown:'sigh'}],
- end:{door:true,fade:.8}};
+  {text:'كنت أقول: بس أخلّص هالمشروع وأرتاح.'},
+  {text:'مدري ليه دايم أقول بس أخلّص هالشي.'},
+  {frame:'stretch',onEnter:'sigh',text:'يلا عالاقل باقي شوي واقفل'},
+  {text:'اقفل عشان انام واصحى واعيد نفس الموال طبعا'}],
+ end:{title:'تشابتر ٠٠',hold:1800,door:true}};
 
 const SEGS=[
  {id:'intro',mus:'closing',t:'الافتتاحية المرسومة (عبدالرحمن يسكّر)',scene(){},
