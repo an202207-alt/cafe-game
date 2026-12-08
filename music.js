@@ -5,6 +5,7 @@
    Music.setVolume(v)         music volume 0..1 (saved); Music.duck(on) lowers it a little while someone talks
    Every cue is an arrangement of one of three themes (leitmotifs):
      café theme      – warm soft jazz (Rhodes, upright bass, brushes)            cues: cafe, cafe_soft, night_end
+     closing shift   – felt piano, a two-note sigh motif (Chapter 00 opening)    cue: closing
      Abdullah theme  – Hijaz on D, a plucked oud-like string                     cues: abd_warm, abd_story, abd_heavy,
                        mem_office, mem_tension, mem_danger, mem_manager, mem_after, abd_after
      The Girl theme  – a 3/4 waltz in A minor, vibraphone / music box             cues: g2_warm, g2_flirt, g2_intimate,
@@ -62,6 +63,12 @@ const I={
  trem(o,t,notes,dur,v,rate=7){const g=AC.createGain(),end=t+dur+1.5;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.035*v,t+1.5);g.gain.setValueAtTime(.035*v,t+dur);g.gain.linearRampToValueAtTime(.0001,end);
   const am=AC.createGain();am.gain.value=.5;const l=osc('sine',rate,t,end),lg=AC.createGain();lg.gain.value=.5;l.connect(lg).connect(am.gain);
   const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;notes.forEach(m=>osc('sawtooth',mf(m),t,end,R()*8-4).connect(lp));lp.connect(am).connect(g);out(o,g,.5)},
+ // felt piano: a piano with a felt strip over the strings — soft hammer, dark top, a little thump, close and warm
+ felt(o,t,m,dur,v){const f=mf(m),end=t+dur+2,g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.15*v,t+.012);g.gain.exponentialRampToValueAtTime(.06*v,t+.5);g.gain.exponentialRampToValueAtTime(.0001,t+Math.min(5,dur+1.8));
+  [[1,1,0],[2,.32,2],[3,.09,-3]].forEach(([h,a,dt])=>{const x=osc(h===1?'triangle':'sine',f*h,t,end,dt),xg=AC.createGain();xg.gain.setValueAtTime(a,t);xg.gain.exponentialRampToValueAtTime(a*.04,t+(h>1?.9:2.8));x.connect(xg).connect(g)});
+  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(Math.min(2400,f*4),t);lp.frequency.exponentialRampToValueAtTime(Math.min(1200,f*2.2),t+.6);lp.Q.value=.3;g.connect(lp);
+  const n=AC.sampleRate*.05,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(R()*2-1)*Math.pow(1-i/n,4);const s=AC.createBufferSource();s.buffer=b;const bp=AC.createBiquadFilter();bp.type='lowpass';bp.frequency.value=420;const tg=AC.createGain();tg.gain.value=.05*v;s.connect(bp).connect(tg);s.start(t);
+  out(o,lp,.5);out(o,tg,.2)},
  snap(o,t,v){const n=AC.sampleRate*.05,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(R()*2-1)*Math.pow(1-i/n,6);const s=AC.createBufferSource();s.buffer=b;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2200;bp.Q.value=3;const g=AC.createGain();g.gain.value=.14*v;s.connect(bp).connect(g);s.start(t);out(o,g,.3)}};
 
 // ── the three themes (original melodies written for this game). [beat, midi, length] ──
@@ -72,6 +79,10 @@ const ABD_B=[[0,62,.5],[.5,63,.5],[1,66,1],[2,67,1],[3,69,1],[4,70,1.5],[5.5,69,
 const G2_M=[[0,76,1],[1,79,1],[2,81,1],[3,84,1.5],[4.5,83,.5],[5,81,1],[6,79,2],[8,76,1],[9,74,1],[10,76,2]];
 // Café — a lazy F-major line
 const CAFE_M=[[0,69,1],[1,72,.5],[1.5,74,1.5],[3,76,1],[4,74,.5],[4.5,72,1],[5.5,69,2.5]];
+// Closing shift (Chapter 00 opening, عبدالرحمن alone at the counter) — F major, felt piano.
+// A two-note sigh (falling third) and, now and then, a little lifted note after it: tired, a bit amused, not sad.
+const CLOSE_CH=[[41,48,52,57],[38,45,52,53],[34,41,45,50],[36,43,46,53],[41,48,52,57],[33,40,43,48],[34,41,48,50],[36,43,46,50]];
+const CLOSE_M=[[[0,72,1],[1,69,2.2],[3.5,70,.5]],null,[[0,69,1],[1,65,2.8]],null,[[0,72,1],[1,69,1.6],[2.75,67,1]],null,[[0,72,1],[1,74,3]],null];
 const tr=(mel,k)=>mel.map(([b,m,l])=>[b,m+k,l]);
 
 // chords (midi) for each progression
@@ -94,6 +105,11 @@ const CUES={
   for(let i=0;i<4;i++){I.brush(o,t+i*s,.35,i%2===1);I.brush(o,t+i*s+s*.66,.18)}
   if(L%2===1)melody(o,I.rhodes,tr(CAFE_M,12),0,b%4,4,t,s,.55,{hum:1})}},
  cafe_soft:{bpm:68,bpb:4,bars:8,bar(o,b,L,t,s){const ch=CAFE_CH[b];ch.forEach((m,i)=>I.rhodes(o,t+i*.04,m,s*3.5,.45));I.bass(o,t,CAFE_BASS[b][0],s*1.8,.6);I.bass(o,t+s*2,CAFE_BASS[b][2],s*1.8,.45);I.brush(o,t+s,.15,1);I.brush(o,t+s*3,.15,1)}},
+ // the illustrated opening: late, worn out, quietly funny. Low rolled chords, the sigh motif every other bar, lots of room.
+ // The lifted note only sometimes (and never twice in a row), so the loop doesn't feel mechanical while the player reads.
+ closing:{bpm:54,bpb:4,bars:8,bar(o,b,L,t,s){const ch=CLOSE_CH[b];I.felt(o,t,ch[0],s*3.6,.62);ch.slice(1).forEach((m,i)=>I.felt(o,t+.07+i*.06,m,s*3.2,.36));
+  if(R()<.35)ch.slice(2).forEach((m,i)=>I.felt(o,t+s*2.5+i*.05,m,s*1.2,.2));
+  const mel=CLOSE_M[b];if(mel){const lift=b===0&&L%2===0;mel.forEach(([k,m,l],i)=>{if(i===2&&b===0&&!lift)return;I.felt(o,t+k*s+R()*.02,m,l*s,i===0?.5:.42)})}}},
  night_end:{bpm:56,bpb:4,bars:8,bar(o,b,L,t,s){const ch=CAFE_CH[b];ch.forEach((m,i)=>I.rhodes(o,t+i*.09,m,s*3.8,.35));if(b<4)melody(o,I.rhodes,tr(CAFE_M,12),0,b,4,t,s*1.15,.45)}},
  // Abdullah, warm: his theme on oud over the café trio, in his key
  abd_warm:{bpm:70,bpb:4,bars:8,bar(o,b,L,t,s){const ch=ABD_CH[b];ch.forEach(m=>I.rhodes(o,t+.01,m,s*2.5,.42));I.bass(o,t,ABD_ROOT[b],s*1.9,.7);I.bass(o,t+s*2,ABD_ROOT[b]+7,s*1.9,.55);

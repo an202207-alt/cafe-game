@@ -20,6 +20,8 @@ before it is committed. If commercial use can't be verified, the asset doesn't g
 | Dialogue murmurs ("mm", "hm") per character | Synthesised in `index.html` (`murmur()`, `VOICE_DEFAULTS`) | n/a | Owned by the project | Yes | No | Not recordings of anyone's voice. |
 | Café ambience: rain, door bell, UI blips | Synthesised in `index.html` | n/a | Owned by the project | Yes | No | |
 | Memory sound effects: footsteps, heartbeat, door creak / handle / latch, printer, keyboard, phone buzz, clock, blood drips, breathing, muffled voices, room tone, rain on glass | Synthesised in `memory.js` | n/a | Owned by the project | Yes | No | |
+| Music: «closing» cue (Chapter 00 illustrated opening, felt piano, two-note sigh motif) | Original composition for this game (`music.js`, `CLOSE_CH` / `CLOSE_M` / `closing`) | n/a (in this repository) | Owned by the project | Yes | No | Written for this scene. Synthesised "felt piano" instrument (`I.felt`), no samples. |
+| Chapter 00 opening sounds: cloth wiping on the counter, the «هاااه» sigh | Synthesised in `illustrated.js` (`strokeBuf`, `sighBuf`) | n/a | Owned by the project | Yes | No | The sigh is a synthetic breath (glottal pulses + filtered noise shaped like an "aa" vowel), not a recording of anyone's voice. Rain and the door bell are the existing café sounds in `index.html`. |
 | Drink preparation sounds: grinder, machine, steam, pouring, kettle, stove | Synthesised in `barista.js` | n/a | Owned by the project | Yes | No | |
 
 Tools: the sounds are produced live by the player's own browser (Web Audio API, a web standard). No AI music

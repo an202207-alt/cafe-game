@@ -35,7 +35,21 @@ function seatAbd(face='neutral',cup=true){C.custSeat(C.cust,face);if(cup){C.prop
 function seatGirl(face='neutral',cup=false){C.custSeat(girl,face);C.setFocus(girl);if(cup){C.props.cup=true;C.props.cupX=C.SEAT2+18;C.props.drink=s.girl.snap}}
 function setup(){C.resetCafe();C.cust.name=C.A;C.setWho(C.PEOPLE.abd);girl=C.addActor({who:C.PEOPLE.g2,name:N,seat:C.SEAT2})}
 
+// ── the illustrated opening (illustrated.js plays it). عبدالرحمن talking to himself while closing up. ──
+// Frames: opening00/ (copies of the approved art, unchanged). Lines are verbatim; sounds are cues, not speakers.
+const OPENING={id:'ch00_opening',who:'عبدالرحمن',title:'تشابتر ٠٠',music:'closing',rain:.13,endRain:.1,
+ frames:{wipe:'opening00/frame1_wipe.png',pause:'opening00/frame2_pause.png',stretch:'opening00/frame3_stretch.png'},
+ beats:[
+  {frame:'wipe',sfx:['wipe'],text:'ههههه وين كنت ووين صرت يادحوم ،'},
+  {frame:'pause',stop:['wipe'],text:'....'},
+  {text:'قبل فترة كنت اوقع عقود مشاريع كبيرة بشركتي والحين امسح طاولات'},
+  {frame:'stretch',text:'يلا عالاقل باقي شوي واقفل'},
+  {text:'اقفل عشان انام واصحى واعيد نفس الموال طبعا',onShown:'sigh'}],
+ end:{door:true,fade:.8}};
+
 const SEGS=[
+ {id:'intro',mus:'closing',t:'الافتتاحية المرسومة (عبدالرحمن يسكّر)',scene(){},
+  async run(){await call(Illustrated.play(OPENING))}},
  {id:'open',mus:'cafe',t:'المقهى يفتح (فاضي)',scene(){},
   async run(){cue('cafe',{fade:4});await wait(700);
    await say('','الساعة ١٢ ونص بالليل. المطر ما وقف، والمقهى فاضي.','nar');
@@ -162,7 +176,7 @@ async function runFrom(i,jump){const my=++gen;MY=my;running=true;C.frame.scrollT
  catch(e){if(e!==ABORT)throw e}
  finally{if(my===gen)running=false}}
 
-function stop(){gen++;MY=gen;running=false;if(window.Memory&&Memory.running)Memory.abort();C.hideDialogue();document.querySelectorAll('.mchat').forEach(e=>e.remove())}
+function stop(){gen++;MY=gen;running=false;if(window.Illustrated)Illustrated.abort();if(window.Memory&&Memory.running)Memory.abort();C.hideDialogue();document.querySelectorAll('.mchat').forEach(e=>e.remove())}
 
 // ── menus ──
 function btn(id,t,small){return`<button class="go" id="${id}"${small?' style="font-size:14px;min-height:38px;padding:0 14px;background:#2c1b10;color:#f6ecdf;border:1px solid #6b4426"':''}>${t}</button>`}
@@ -179,6 +193,11 @@ function menu(){C=window.CAFE;if(window.Barista&&Barista.active()||window.Bar2&&
  on('c0reset',()=>{store.clear();menu()});
  on('c0back',()=>{C.resetCafe();C.menuCard()});
  document.getElementById('c0new').focus()}
+// entering Chapter 00 from the main menu: straight into the opening (no extra start screen).
+// Only when there is unfinished progress further in does the chapter menu come first, so "continue" isn't lost.
+function enter(){C=window.CAFE;const sv=store.get();
+ if(sv&&sv.seg&&!['intro','open','end'].includes(sv.seg)){menu();return}
+ stop();C.resetCafe();card().hidden=true;s=fresh();setup();runFrom(0,false)}
 // expression gallery (dev): both at the bar, pick any expression; also walk her out and back in
 const AR_FACE={neutral:'عادي',sad:'حزين',bittersweet:'ابتسامة حزينة',happy:'مبسوط',angry:'معصّب',shocked:'مصدوم',regretful:'نادم',thinking:'يفكر',crying:'يبكي',
  flirty:'تتغزّل (يدها على خدها)',laughing:'تضحك',annoyed:'متضايقة',embarrassed:'مستحية',sarcastic:'تتمسخر',vulnerable:'منكسرة'};
@@ -221,5 +240,5 @@ function summary(){const el=card(),abdC=['ما عليك ذنب','أهله يست
 
 addEventListener('keydown',e=>{if(e.code==='F4'&&running){e.preventDefault();menu()}});
 window.CAFE_EXTRA_DEBUG=()=>{const L=[];if(running&&s)L.push(`chapter00: segment=${s.seg} day=${s.day}  card=${s.card}  abd.choice=${s.abd.choice} girl.choice=${s.girl.choice}  (F4 = chapter menu)`);if(window.Memory)L.push(...Memory.debug());return L};
-window.Chapter00={menu,get state(){return s},get running(){return running},SEGS,_run:runFrom,_fresh:fresh,KEY};
+window.Chapter00={menu,enter,OPENING,get state(){return s},get running(){return running},SEGS,_run:runFrom,_fresh:fresh,KEY};
 })();

@@ -95,6 +95,7 @@ input[type=range]{accent-color:var(--acc);width:110px;cursor:pointer}
 <script src="memory.js"></script>
 <script src="memories.js"></script>
 <script src="cafe00.js"></script>
+<script src="illustrated.js"></script>
 <script src="chapter00.js"></script>
 <script>
 {
@@ -341,6 +342,7 @@ function dbgDraw(){const B=window.Barista,bd=B&&B.debugInfo?B.debugInfo():null;
  if(window.Music)lines.push(...Music.debug());
  if(window.CAFE_EXTRA_DEBUG)lines.push(...window.CAFE_EXTRA_DEBUG());
  if(window.Cafe00&&Cafe00.on())lines.push(...Cafe00.debug());
+ if(window.Illustrated)lines.push(...Illustrated.debug());
  lines.push(`dialogue: ${dlg.hidden?'hidden':typing?'typing':waiting?'waiting for click':ui.children.length?'choice':'idle'}  speaker=${who.textContent||'—'}`);
  dbgBox.textContent=lines.join('\n')}
 const dlg=$('dlg'),who=$('who'),txt=$('txt'),ui=$('ui'),more=$('more');
@@ -349,16 +351,19 @@ let typing=null,full='',waiting=null;
 // say(name, text, style, face, mood): mood is optional ('calm' | 'light' | 'soft'); without it, it follows the face
 // the face goes to the customer with that name (or to FOCUS for narration and for the original one-customer scenes).
 // While a customer's line types they move a little (talking); others in the café sometimes nod when it ends (listening).
-function say(name,text,cls,face,mood){return new Promise(res=>{dlg.hidden=false;ui.innerHTML='';setWho(name);txt.className='txt '+(cls||'');const sp=actorFor(name);if(face)sp.face=face;full=text;txt.textContent='';more.hidden=true;if(typing)typing.stop();if(demo){demo.stop();demo=null}
+// opt (optional): {quiet:true} = no typing blips; {onShown:f} = called once when the line is fully on screen
+let onShown=null;const fireShown=()=>{const f=onShown;onShown=null;if(f)f()};
+function say(name,text,cls,face,mood,opt={}){return new Promise(res=>{dlg.hidden=false;ui.innerHTML='';setWho(name);txt.className='txt '+(cls||'');const sp=actorFor(name);if(face)sp.face=face;full=text;txt.textContent='';more.hidden=true;if(typing)typing.stop();if(demo){demo.stop();demo=null}
+ onShown=opt.onShown||null;
  for(const c of ACTORS)c.talk=false;const talker=name&&ACTORS.find(c=>c.on&&(c.name===name||(!c.name&&c===cust&&ACTORS.filter(o=>o.on).length===1&&name!==ME)));if(talker)talker.talk=true;
  const md=mood||moodOf(text,face);vLine(name,md);const voiced=!!VL;if(window.Music&&name)Music.duck(true);
- typing=typer(text,md,i=>{txt.textContent=full.slice(0,i);if(!voiced&&i%3===0&&name)blip()},()=>{typing=null;more.hidden=false;VL=null;if(window.Music)Music.duck(false);if(talker)talker.talk=false;
+ typing=typer(text,md,i=>{txt.textContent=full.slice(0,i);if(!voiced&&i%3===0&&name&&!opt.quiet)blip()},()=>{typing=null;more.hidden=false;VL=null;if(window.Music)Music.duck(false);if(talker)talker.talk=false;fireShown();
   for(const c of ACTORS)if(c.on&&c!==talker&&c.state==='idle'&&name&&cls!=='nar'&&Math.random()<.45)c.nod=1});waiting=res})}
 // one click = one action: while a line types, a click reveals it; the next click moves on.
 // clicks closer than ADV_GAP ms are ignored so fast clicking never skips a line.
 const ADV_GAP=180;let lastAdv=0;
 function advance(e){if(!waiting)return;const now=performance.now();if(now-lastAdv<ADV_GAP)return;lastAdv=now;vStop();
- if(typing){typing.stop();typing=null;txt.textContent=full;more.hidden=false;for(const c of ACTORS)c.talk=false;if(window.Music)Music.duck(false);return}const r=waiting;waiting=null;for(const c of ACTORS)c.talk=false;r()}
+ if(typing){typing.stop();typing=null;txt.textContent=full;more.hidden=false;for(const c of ACTORS)c.talk=false;if(window.Music)Music.duck(false);fireShown();return}const r=waiting;waiting=null;for(const c of ACTORS)c.talk=false;r()}
 dlg.addEventListener('click',e=>{if(e.target.closest('button'))return;advance(e)});C.addEventListener('click',advance);
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){if(e.repeat)return;const a=document.activeElement;if(a&&/BUTTON|INPUT|SELECT|TEXTAREA/.test(a.tagName))return;if(document.querySelector('.pmod:not([hidden])'))return;e.preventDefault();advance()}});
 // while a choice is open during drink preparation, the bar's timed processes pause (no unfair failures)
@@ -457,7 +462,7 @@ function abdEndCard(st){
  $('again').addEventListener('click',menuCard)}
 
 function menuCard(){cue('cafe',{fade:5});const card=$('card');card.innerHTML='<div><h2>المقهى</h2><p>وش الليلة اللي تبي تلعبها؟</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="go" id="m1">الليلة الأولى: عبدالله</button><button class="go" id="m2">الليلة الثانية: زبونة جديدة</button><button class="go" id="m3">تدرّب على البار</button><button class="go" id="m4">الفصل ٠٠: تجربة متكاملة</button></div></div>';card.hidden=false;
- $('m1').addEventListener('click',()=>{card.hidden=true;resetCafe();play()});$('m2').addEventListener('click',()=>{card.hidden=true;resetCafe();play2()});$('m3').addEventListener('click',()=>{card.hidden=true;resetCafe();practice()});$('m4').addEventListener('click',()=>{resetCafe();Chapter00.menu()})}
+ $('m1').addEventListener('click',()=>{card.hidden=true;resetCafe();play()});$('m2').addEventListener('click',()=>{card.hidden=true;resetCafe();play2()});$('m3').addEventListener('click',()=>{card.hidden=true;resetCafe();practice()});$('m4').addEventListener('click',()=>{resetCafe();Chapter00.enter()})}
 async function play2(){
  WHO=PEOPLE.g2;props.cup=props.badge=false;dlg.hidden=true;
  await wait(900);doorGlow=1;bell();await wait(500);await custEnter();await wait(400);
@@ -495,7 +500,7 @@ async function practice(){WHO=PEOPLE.abd;cust.on=false;cust.state='off';props.cu
   props.cup=false;props.drink=null}
  menuCard()}
 const begin=f=>{ac();voiceInit();musicStart();cue('cafe',{fade:4});Barista.init({frame:$('frame'),getAC:()=>ac(),sfxOn:()=>true,say:(n,t,c,f)=>say(n,t,c,f)});if(soundOn)rainGain.gain.setTargetAtTime(.1,AC.currentTime,.5);$('card').hidden=true;f()};
-$('start').addEventListener('click',()=>begin(play));$('start2').addEventListener('click',()=>begin(play2));$('start3').addEventListener('click',()=>begin(practice));$('start4').addEventListener('click',()=>begin(()=>{$('card').hidden=false;Chapter00.menu()}));
+$('start').addEventListener('click',()=>begin(play));$('start2').addEventListener('click',()=>begin(play2));$('start3').addEventListener('click',()=>begin(practice));$('start4').addEventListener('click',()=>begin(()=>{$('card').hidden=false;Chapter00.enter()}));
 const sb=$('snd');sb.addEventListener('click',()=>{soundOn=!soundOn;sb.setAttribute('aria-pressed',soundOn);if(AC)rainGain.gain.setTargetAtTime(soundOn?.1:0,AC.currentTime,.3)});
 // voice settings: overall dialogue voice volume + a panel to tune each character
 const vv=$('vvol');vv.value=Math.round(voiceVol*100);vv.addEventListener('input',()=>setVoiceVol(vv.value/100));
@@ -529,7 +534,7 @@ window.CAFE={say,choose,wait,brew,detailCard,REACT_FACE,PEOPLE,props,st,ACTORS,c
  musicLevel,cue,sfxBus:()=>sfxBus(),
  rain:v=>{if(AC&&rainGain)rainGain.gain.setTargetAtTime(soundOn?v:0,AC.currentTime,.6)},
  dim:v=>{memT=v},get dimLevel(){return mem},
- hideDialogue:()=>{if(typing){typing.stop();typing=null}vStop();dlg.hidden=true;ui.innerHTML='';waiting=null},
+ hideDialogue:()=>{if(typing){typing.stop();typing=null}onShown=null;vStop();dlg.hidden=true;ui.innerHTML='';waiting=null},
  get busy(){return!!waiting||!!typing||!!ui.children.length},
  frame:$('frame'),canvas:C,DBG};
 BG.onload=()=>requestAnimationFrame(loop);
